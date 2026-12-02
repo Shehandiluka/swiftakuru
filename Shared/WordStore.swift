@@ -287,9 +287,14 @@ final class WordStore {
         // space types the top word only when you have taught it (picked it for this spelling twice or more)
         let top = ranked.first ?? direct
         let taught = (data.picks[r]?[top] ?? 0) >= 2 && (score[top] ?? 0) >= (score[direct] ?? 0) + 1.5
-        let first = taught ? top : direct
+        // The letter-by-letter spelling isn't a real word (hiibru → හීබ්‍රු) but the dictionary has one that sounds the same
+        // (හීබෲ) → space types the dictionary word; the direct spelling stays as the 2nd choice and one backspace undoes it.
+        let directKnown = data.words[direct] != nil || BaseLexicon.shared.count(direct) > 0
+        let real = directKnown ? nil : ranked.first { $0 != direct && skeleton($0) == skel && (data.words[$0] != nil || BaseLexicon.shared.count($0) >= 3) }
+        let first = taught ? top : (real ?? direct)
         var out = [first]
-        for w in ranked where w != first { out.append(w); if out.count >= max { break } }
+        if first != direct { out.append(direct) }
+        for w in ranked where !out.contains(w) { if out.count >= max { break }; out.append(w) }
         return (out, 0)
     }
 
