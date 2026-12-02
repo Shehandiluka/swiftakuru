@@ -17,6 +17,25 @@ final class KeyboardViewController: UIInputViewController {
     var shift = 0                       // 0 off, 1 once, 2 caps lock
     var composing = ""                  // roman letters of the Singlish word being typed
     var composedShown = ""              // Sinhala currently shown as marked text
+    private var compositionSuspect = false
+
+    private static func endsWith(_ text: String, _ tail: String) -> Bool {
+        let a = Array(text.unicodeScalars), b = Array(tail.unicodeScalars)
+        return a.count >= b.count && Array(a.suffix(b.count)) == b
+    }
+
+    /// The word being typed is still right before the cursor? If the user tapped elsewhere / the box was cleared, start a new word.
+    private func verifyComposition() {
+        guard compositionSuspect else { return }
+        compositionSuspect = false
+        guard !composing.isEmpty, !composedShown.isEmpty else { return }
+        let ctx = input.documentContextBeforeInput
+        let moved: Bool
+        if !input.hasText { moved = true }
+        else if let c = ctx, !c.isEmpty { moved = !Self.endsWith(c, composedShown) }
+        else { moved = false }   // this app doesn't tell us the text — trust our own record
+        if moved { composing = ""; composedShown = ""; bestFor = nil; refreshBar() }
+    }
     var previousWord: String?
     private var lastSpaceTime: Date?
     private var autocorrected: (original: String, replacement: String)?
@@ -251,6 +270,7 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: key handling
     func handle(_ s: KeySpec, _ e: KeyboardView.Event) {
+        if case .down = e { verifyComposition() }
         switch e {
         case .down:
             feedback(s)
@@ -261,7 +281,12 @@ final class KeyboardViewController: UIInputViewController {
             typeAlt(a)
         case .cursor(let d):
             if !composing.isEmpty { commitComposition() }
-            input.adjustTextPosition(byCharacterOffset: d)
+            // move by whole letters: a Sinhala letter with its vowel sign / hal / ZWJ is one step
+            let side = d > 0 ? (input.documentContextAfterInput ?? "") : (input.documentContextBeforeInput ?? "")
+            let chars = d > 0 ? Array(side.prefix(abs(d))) : Array(side.suffix(abs(d)))
+            let units = chars.reduce(0) { $0 + String($1).utf16.count }
+            let off = chars.count == abs(d) ? units : (units + abs(d) - chars.count)
+            if off > 0 { input.adjustTextPosition(byCharacterOffset: d > 0 ? off : -off) }
             if store[bool: SharedStore.K.haptics], hasFullAccess { UISelectionFeedbackGenerator().selectionChanged() }
         case .cursorEnd:
             stopDelete()
@@ -635,6 +660,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func pickSuggestion(_ s: String) {
+        verifyComposition()
         feedbackTick()
         let isEmoji = s.unicodeScalars.first.map { $0.properties.isEmojiPresentation || $0.properties.isEmoji && $0.value > 0x2000 } ?? false
         if !composing.isEmpty {
@@ -837,19 +863,18 @@ final class KeyboardViewController: UIInputViewController {
             lastDocumentId = docId
             updatePrivacy()
             if draft != nil { endSecretCompose(reopen: false) }
-            composing = ""; composedShown = ""; previousWord = nil
+            // a new text box → start fresh (but some apps change this id while you type: keep the word if it's still there)
+            let ctx = input.documentContextBeforeInput
+            if composing.isEmpty || composedShown.isEmpty || !(ctx.map { Self.endsWith($0, composedShown) } ?? true) { composing = ""; composedShown = "" }
+            previousWord = nil
             let kt = textDocumentProxy.keyboardType ?? .default
             if ([.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad] as [UIKeyboardType]).contains(kt) { page = .numbers } else if page == .numbers { page = .letters }
             rebuildKeys()
         }
         // the user moved the cursor / the app changed the text while a word was being composed
-        if !composing.isEmpty, live, !composedShown.isEmpty {
-            let shown = composedShown
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, !self.composing.isEmpty, self.composedShown == shown else { return }
-                if !(self.input.documentContextBeforeInput ?? "").hasSuffix(shown) { self.composing = ""; self.composedShown = ""; self.refreshBar() }
-            }
-        }
+        // Some apps (TikTok…) report the text late, so a check right now can wrongly think the cursor moved and break the word
+        // (maa → මඅ). Just mark it; the real check happens on the next key press, with the app's text up to date.
+        if !composing.isEmpty, live, !composedShown.isEmpty { compositionSuspect = true }
         if hasFullAccess, ClipboardStore.shared.capture() { if composing.isEmpty { refreshBar() } }
         updateAutoCap()
     }

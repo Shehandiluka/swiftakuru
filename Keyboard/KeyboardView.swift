@@ -170,6 +170,13 @@ final class KeyboardView: UIView {
             let pan = UIPanGestureRecognizer(target: self, action: #selector(spacePan(_:)))
             pan.delegate = self
             b.addGestureRecognizer(pan)
+            // hold the space bar, then move left/right (no need to slide first)
+            let hold = UILongPressGestureRecognizer(target: self, action: #selector(spaceHold(_:)))
+            hold.minimumPressDuration = 0.35
+            hold.allowableMovement = 10_000
+            hold.cancelsTouchesInView = true
+            hold.delegate = self
+            b.addGestureRecognizer(hold)
         }
         return b
     }
@@ -353,6 +360,27 @@ final class KeyboardView: UIView {
 
     private var panLast: CGFloat = 0
     private var panning = false
+    private var holding = false
+    private var holdLast: CGFloat = 0
+    @objc private func spaceHold(_ g: UILongPressGestureRecognizer) {
+        guard let b = g.view as? KeyButton else { return }
+        let x = g.location(in: self).x
+        switch g.state {
+        case .began:
+            holding = true; holdLast = x
+            b.label.text = "◀  ▶"
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .changed:
+            let step: CGFloat = 9
+            let d = Int((x - holdLast) / step)
+            if d != 0 { holdLast += CGFloat(d) * step; onKey?(b.spec, .cursor(d)) }
+        default:
+            holding = false
+            b.label.text = b.spec.label
+            b.apply(theme: theme)
+            onKey?(b.spec, .cursorEnd)
+        }
+    }
     @objc private func spacePan(_ g: UIPanGestureRecognizer) {
         guard let b = g.view as? KeyButton else { return }
         let x = g.translation(in: self).x
@@ -376,7 +404,11 @@ final class KeyboardView: UIView {
 extension KeyboardView: UIGestureRecognizerDelegate {
     /// The space-bar cursor drag starts only after a clear sideways slide, so a quick space tap is never eaten.
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        if g is UILongPressGestureRecognizer, g.view is KeyButton, (g.view as? KeyButton).map({ if case .space = $0.spec.kind { return true } else { return false } }) == true {
+            return !panning
+        }
         guard let pan = g as? UIPanGestureRecognizer, pan.view is KeyButton else { return super.gestureRecognizerShouldBegin(g) }
+        if holding { return false }
         let t = pan.translation(in: self)
         return abs(t.x) > 12 && abs(t.x) > abs(t.y) * 1.5
     }
