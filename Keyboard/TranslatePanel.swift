@@ -55,7 +55,7 @@ final class TranslatePanel: UIView, ThemedPanel {
         guard let kb = kb else { return }
         let selected = kb.textDocumentProxy.selectedText ?? ""
         source.setEnabled(!selected.isEmpty, forSegmentAt: 1)
-        source.selectedSegmentIndex = !selected.isEmpty ? 1 : (UIPasteboard.general.hasStrings ? 0 : 2)
+        source.selectedSegmentIndex = !selected.isEmpty ? 1 : ((UIPasteboard.general.hasStrings || clipboardHasMedia) ? 0 : 2)
         source.selectedSegmentTintColor = theme.accent
         source.setTitleTextAttributes([.foregroundColor: theme.specialText, .font: UIFont.systemFont(ofSize: 12)], for: .normal)
         source.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 12, weight: .semibold)], for: .selected)
@@ -127,6 +127,24 @@ final class TranslatePanel: UIView, ThemedPanel {
             loadAudio(found.0, type: found.1); return
         }
         guard let p = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else {
+            // unknown type: load the bytes and recognise the audio by its header (OggS, ftyp, ID3, RIFF…)
+            if let p = itemProviders.first, let t = p.registeredTypeIdentifiers.first(where: { !$0.hasPrefix("public.image") && $0 != "public.url" }) ?? p.registeredTypeIdentifiers.first {
+                DispatchQueue.main.async { self.pasteButton.isHidden = true; self.show(note: "🎧 Voice message එක අහනවා…"); self.spinner.startAnimating() }
+                let types = p.registeredTypeIdentifiers.joined(separator: ", ")
+                let handle: (Data?) -> Void = { [weak self] data in
+                    DispatchQueue.main.async {
+                        guard let self = self else { return }
+                        if let d = data, let e = Self.sniff(d) { self.runVoice(d, ext: e) }
+                        else { self.spinner.stopAnimating(); self.show(note: "මේක voice message එකක් විදියට හඳුනගන්න බැරි වුණා. (\(types))", error: true) }
+                    }
+                }
+                if t == UTType.fileURL.identifier {
+                    _ = p.loadObject(ofClass: URL.self) { url, _ in handle(url.flatMap { try? Data(contentsOf: $0) }) }
+                } else {
+                    p.loadDataRepresentation(forTypeIdentifier: t) { d, _ in handle(d) }
+                }
+                return
+            }
             DispatchQueue.main.async { self.show(note: "Copy කරපු දේ text එකක් හෝ voice message එකක් නෙවෙයි.", error: true) }
             return
         }
@@ -174,7 +192,7 @@ final class TranslatePanel: UIView, ThemedPanel {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 guard let data = data, !data.isEmpty else { self.spinner.stopAnimating(); self.show(note: "Voice message එක කියවන්න බැරි වුණා.", error: true); return }
-                self.runVoice(data, ext: Self.ext(forType: type, name: name))
+                self.runVoice(data, ext: Self.sniff(data) ?? Self.ext(forType: type, name: name))
             }
         }
         if type == UTType.fileURL.identifier {
@@ -186,6 +204,19 @@ final class TranslatePanel: UIView, ThemedPanel {
         } else {
             p.loadDataRepresentation(forTypeIdentifier: type) { data, _ in done(data) }
         }
+    }
+
+    /// Audio format from the first bytes of the file.
+    private static func sniff(_ d: Data) -> String? {
+        guard d.count > 12 else { return nil }
+        let b = [UInt8](d.prefix(12))
+        if b[0...3] == [0x4F, 0x67, 0x67, 0x53] { return "ogg" }                       // OggS (WhatsApp .opus)
+        if b[4...7] == [0x66, 0x74, 0x79, 0x70] { return "m4a" }                       // ....ftyp
+        if b[0...2] == [0x49, 0x44, 0x33] || (b[0] == 0xFF && b[1] & 0xE0 == 0xE0) { return "mp3" }
+        if b[0...3] == [0x52, 0x49, 0x46, 0x46] { return "wav" }                       // RIFF
+        if b[0...3] == [0x66, 0x4C, 0x61, 0x43] { return "flac" }
+        if b[0...4] == [0x23, 0x21, 0x41, 0x4D, 0x52] { return "amr" }                 // #!AMR
+        return nil
     }
 
     private func runVoice(_ data: Data, ext: String) {
@@ -213,6 +244,11 @@ final class TranslatePanel: UIView, ThemedPanel {
     private var clipboardHasAudio: Bool {
         UIPasteboard.general.types.contains(where: Self.isAudio)
     }
+    /// Something other than text is on the clipboard (WhatsApp may copy a voice note as a plain file) — offer Paste.
+    private var clipboardHasMedia: Bool {
+        let pb = UIPasteboard.general
+        return clipboardHasAudio || (!pb.hasStrings && !pb.hasImages && pb.numberOfItems > 0)
+    }
 
     private func updateLangButton() { langButton.setTitle("→ \(Translator.myLanguage.native) ▾", for: .normal) }
 
@@ -224,7 +260,7 @@ final class TranslatePanel: UIView, ThemedPanel {
         case 0:
             // Reading the clipboard ourselves makes iOS ask "Allow Paste?" every time, unless the user turned on
             // Settings → Swift Akuru → Paste from Other Apps → Allow (then "auto save" is ON in our settings).
-            if clipboardHasAudio {
+            if clipboardHasMedia {
                 last = nil
                 show(note: "🎤 Copy කරපු voice message එක translate කරන්න පහළ Paste ඔබන්න 👇")
                 pasteButton.isHidden = false
