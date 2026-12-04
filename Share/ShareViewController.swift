@@ -22,10 +22,7 @@ final class ShareViewController: UIViewController {
     private func show(_ input: TranslateView.Input) {
         let root = NavigationStack {
             Group {
-                if SharedStore.shared.aiKey.isEmpty {
-                    Text("Translate කරන්න AI key එකක් ඕන.\nSwift Akuru app → AI → Gemini key එක දාන්න (free: aistudio.google.com).")
-                        .multilineTextAlignment(.center).padding()
-                } else if input == .none {
+                if input == .none {
                     Text("මේක translate කරන්න බැහැ. Text එකක් හෝ voice message එකක් share කරන්න.").multilineTextAlignment(.center).padding()
                 } else {
                     TranslateView(input: input, inShareSheet: true) { [weak self] in self?.done() }

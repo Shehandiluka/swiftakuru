@@ -40,9 +40,6 @@ final class TranslatePanel: UIView, ThemedPanel {
         theme = kb.theme
         super.init(frame: .zero)
         guard kb.hasFullAccess else { addFill(fullAccessMessage(theme)); return }
-        guard !SharedStore.shared.aiKey.isEmpty else {
-            addFill(infoLabel("🌐 Translate එකට AI key එකක් ඕන.\n✨ Swift AI → ‘Paste API key’ (free Gemini key: aistudio.google.com)", theme: theme)); return
-        }
         build()
     }
     required init?(coder: NSCoder) { fatalError() }

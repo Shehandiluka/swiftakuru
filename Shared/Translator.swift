@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Translate any message (text or voice) into your language, then translate your reply back into theirs.
 enum Translator {
@@ -85,7 +86,103 @@ enum Translator {
         var translation: String
     }
 
+    // MARK: Swift Akuru server (Google Translate + cheapest AI, the keys stay on the server — free for users)
+    static let server = URL(string: "https://swiftakuru-chat.shehandsandeep.workers.dev")!
+
+    struct ServerError: LocalizedError {
+        let code: String
+        var errorDescription: String? {
+            switch code {
+            case "daily_limit": return "අද දවසේ translate සීමාව ඉවරයි. හෙට ආයේ පුළුවන්."
+            case "busy": return "Translate සේවාව දැන් කාර්යබහුලයි. ටිකකින් ආයේ උත්සාහ කරන්න."
+            case "offline": return "Internet නැහැ. Connection එක බලලා ආයේ උත්සාහ කරන්න."
+            default: return "Translate කරන්න බැරි වුණා (\(code)). ආයේ උත්සාහ කරන්න."
+            }
+        }
+    }
+
+    /// Anonymous id for daily limits (same id the app uses for install stats).
+    static var installId: String {
+        let d = SharedStore.shared.defaults
+        if let v = d.string(forKey: "installId"), v.count == 36 { return v }
+        let v = UUID().uuidString
+        d.set(v, forKey: "installId")
+        return v
+    }
+
+    private static func call(_ path: String, _ body: [String: Any], timeout: TimeInterval = 25) async throws -> [String: Any] {
+        var req = URLRequest(url: server.appendingPathComponent(path))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = timeout
+        var b = body; b["installId"] = installId
+        req.httpBody = try JSONSerialization.data(withJSONObject: b)
+        let data: Data, resp: URLResponse
+        do { (data, resp) = try await URLSession.shared.data(for: req) } catch { throw ServerError(code: "offline") }
+        let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw ServerError(code: (j["error"] as? String) ?? "http") }
+        return j
+    }
+    /// Use your own AI key instead (only if the server can't help and you set one in Settings → AI).
+    private static var hasOwnKey: Bool { !SharedStore.shared.aiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private static func ownKeyFallback(_ e: Error) -> Bool {
+        guard hasOwnKey, let s = e as? ServerError else { return false }
+        return !["daily_limit"].contains(s.code)
+    }
+
+    /// Sinhala written in English letters? (most words aren't English words)
+    static func looksSinglish(_ text: String) -> Bool {
+        guard text.unicodeScalars.allSatisfy({ $0.isASCII }) else { return false }
+        let words = text.lowercased().split { !$0.isLetter }.map(String.init).filter { $0.count >= 2 }
+        guard !words.isEmpty else { return false }
+        let checker = UITextChecker()
+        let known = words.filter { w in checker.rangeOfMisspelledWord(in: w, range: NSRange(location: 0, length: (w as NSString).length), startingAt: 0, wrap: false, language: "en_US").location == NSNotFound }
+        return Double(known.count) / Double(words.count) < 0.6
+    }
+
     static func translate(_ text: String, to target: Language) async throws -> Result {
+        do {
+            let j = try await call("v1/app/translate", ["text": String(text.prefix(4000)), "target": target.code, "targetName": target.name, "maybeSinglish": looksSinglish(text)])
+            let tr = (j["translation"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !tr.isEmpty else { throw ServerError(code: "empty") }
+            let lang = language(j["source"] as? String)
+            return Result(transcript: nil, source: lang, sourceName: lang?.name ?? ((j["source"] as? String) ?? ""), translation: tr)
+        } catch where ownKeyFallback(error) {
+            return try await translateOwnKey(text, to: target)
+        }
+    }
+
+    static func translateVoice(_ audio: Data, mime: String, to target: Language) async throws -> Result {
+        do {
+            guard audio.count <= 2_200_000 else { throw ServerError(code: "too_long") }
+            let j = try await call("v1/app/voice", ["audio": audio.base64EncodedString(), "mime": mime, "target": target.code, "targetName": target.name], timeout: 90)
+            let tr = (j["translation"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !tr.isEmpty else { throw ServerError(code: "empty") }
+            let lang = language(j["source"] as? String)
+            let tx = (j["transcript"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Result(transcript: (tx?.isEmpty ?? true) ? nil : tx, source: lang, sourceName: lang?.name ?? "", translation: tr)
+        } catch where ownKeyFallback(error) {
+            return try await translateVoiceOwnKey(audio, mime: mime, to: target)
+        }
+    }
+
+    /// Your reply (Sinhala, Singlish or English) → their language, ready to send.
+    static func reply(_ text: String, to target: Language, context: String? = nil) async throws -> String {
+        touch(target)
+        do {
+            var b: [String: Any] = ["text": String(text.prefix(2000)), "target": target.code, "targetName": target.name]
+            if let c = context, !c.isEmpty { b["context"] = String(c.prefix(1500)) }
+            let j = try await call("v1/app/reply", b)
+            let r = (j["reply"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !r.isEmpty else { throw ServerError(code: "empty") }
+            return r
+        } catch where ownKeyFallback(error) {
+            return try await replyOwnKey(text, to: target, context: context)
+        }
+    }
+
+    // MARK: own AI key (old way, only as a fallback)
+    private static func translateOwnKey(_ text: String, to target: Language) async throws -> Result {
         let prompt = """
         You are a translator for chat messages. Detect the language of MESSAGE and translate it into \(target.name) \
         (write \(target.name) in its own script; Sinhala must be in Sinhala Unicode script, natural everyday Sinhala). \
@@ -95,22 +192,21 @@ enum Translator {
         MESSAGE:
         \(text)
         """
-        let out = try await AIClient.complete(prompt, json: true, audio: nil)
+        let out = try await AIClient.complete(prompt, json: true, audio: nil, cheap: true)
         return parse(out, fallbackTranslation: out)
     }
 
-    static func translateVoice(_ audio: Data, mime: String, to target: Language) async throws -> Result {
+    private static func translateVoiceOwnKey(_ audio: Data, mime: String, to target: Language) async throws -> Result {
         let prompt = """
         This is a voice message from a chat. 1) Transcribe exactly what is said, in the original language and script. \
         2) Detect the language. 3) Translate it into \(target.name) (in its own script; Sinhala in Sinhala Unicode, natural everyday Sinhala). \
         Respond with JSON only: {"transcript": "<what was said>", "language": "<English name of the detected language>", "code": "<ISO 639-1 code>", "translation": "<the translation>"}
         """
-        let out = try await AIClient.complete(prompt, json: true, audio: (audio, mime))
+        let out = try await AIClient.complete(prompt, json: true, audio: (audio, mime), cheap: true)
         return parse(out, fallbackTranslation: out)
     }
 
-    /// Your reply (Sinhala, Singlish or English) → their language, ready to send.
-    static func reply(_ text: String, to target: Language, context: String? = nil) async throws -> String {
+    private static func replyOwnKey(_ text: String, to target: Language, context: String?) async throws -> String {
         var prompt = """
         Translate MY REPLY into \(target.name), written in \(target.name)'s own script, as a natural, friendly chat message \
         (the way a native speaker would text it). MY REPLY may be Sinhala, Singlish (Sinhala in Latin letters) or English. \
@@ -118,8 +214,7 @@ enum Translator {
         """
         if let c = context, !c.isEmpty { prompt += "\n\nThe message I am replying to (for context only, do not translate it):\n\(c.prefix(1500))" }
         prompt += "\n\nMY REPLY:\n\(text)"
-        touch(target)
-        return try await AIClient.complete(prompt, json: false, audio: nil)
+        return try await AIClient.complete(prompt, json: false, audio: nil, cheap: true)
     }
 
     static func parse(_ raw: String, fallbackTranslation: String) -> Result {

@@ -56,7 +56,7 @@ enum AIClient {
 
     /// - json: ask the model for a JSON object only
     /// - audio: a voice message (Gemini reads it directly; OpenAI transcribes it first)
-    static func complete(_ prompt: String, json wantJSON: Bool, audio: (data: Data, mime: String)?) async throws -> String {
+    static func complete(_ prompt: String, json wantJSON: Bool, audio: (data: Data, mime: String)?, cheap: Bool = false) async throws -> String {
         let st = SharedStore.shared
         var prompt = prompt
         if let a = audio, st[string: SharedStore.K.aiProvider] == "openai" {
@@ -70,11 +70,12 @@ enum AIClient {
         if openai {
             req = URLRequest(url: URL(string: "https://api.openai.com/v1/chat/completions")!)
             req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-            var body: [String: Any] = ["model": st[string: SharedStore.K.aiModelOpenAI], "messages": [["role": "user", "content": prompt]], "temperature": 0.3]
+            var body: [String: Any] = ["model": cheap ? "gpt-4o-mini" : st[string: SharedStore.K.aiModelOpenAI], "messages": [["role": "user", "content": prompt]], "temperature": 0.3]
             if wantJSON { body["response_format"] = ["type": "json_object"] }
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         } else {
-            let model = st[string: SharedStore.K.aiModelGemini].isEmpty ? "gemini-2.5-flash" : st[string: SharedStore.K.aiModelGemini]
+            // translating: the cheapest model, no "thinking" (thinking tokens are billed as output)
+            let model = cheap ? "gemini-2.5-flash-lite" : (st[string: SharedStore.K.aiModelGemini].isEmpty ? "gemini-2.5-flash" : st[string: SharedStore.K.aiModelGemini])
             req = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!)
             req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
             var parts: [[String: Any]] = []
@@ -82,6 +83,7 @@ enum AIClient {
             parts.append(["text": prompt])
             var gen: [String: Any] = ["temperature": 0.3]
             if wantJSON { gen["responseMimeType"] = "application/json" }
+            if model.contains("2.5-flash") && (cheap || model.contains("lite")) { gen["thinkingConfig"] = ["thinkingBudget": 0] }
             let body: [String: Any] = ["contents": [["role": "user", "parts": parts]], "generationConfig": gen]
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
