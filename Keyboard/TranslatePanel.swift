@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// 🌐 Translate & Reply.
 /// Copy (or select) a message from any chat → it is translated into your language → tap "Reply",
 /// type your answer in Sinhala / Singlish / English → it goes into the chat in *their* language.
-/// Voice messages: share the voice note to "Swift Akuru" (the share sheet) — keyboards cannot read audio.
+/// Voice messages: copy the voice note (Forward → Share → Copy) → Paste here → heard, written down and translated.
 final class TranslatePanel: UIView, ThemedPanel {
     weak var kb: KeyboardViewController?
     private var theme: KBTheme
@@ -94,7 +94,9 @@ final class TranslatePanel: UIView, ThemedPanel {
         pickerStack.translatesAutoresizingMaskIntoConstraints = false
         picker.addSubview(pickerStack)
 
-        pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: [UTType.plainText.identifier, UTType.utf8PlainText.identifier, UTType.text.identifier])
+        pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: [UTType.plainText.identifier, UTType.utf8PlainText.identifier, UTType.text.identifier,
+                                                                              UTType.audio.identifier, "org.xiph.opus", "org.xiph.ogg-audio", "public.mpeg-4-audio", "public.mp3",
+                                                                              UTType.fileURL.identifier, UTType.data.identifier])
         pasteButton.isHidden = true
         for v in [source, langButton, result, spinner, pasteButton, buttons, picker] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         NSLayoutConstraint.activate([
@@ -120,7 +122,14 @@ final class TranslatePanel: UIView, ThemedPanel {
     func applyTheme(_ t: KBTheme) { theme = t }
 
     override func paste(itemProviders: [NSItemProvider]) {
-        guard let p = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else { return }
+        // a voice message (audio) first — WhatsApp's voice note is an .opus file
+        if let found = Self.audioProvider(itemProviders) {
+            loadAudio(found.0, type: found.1); return
+        }
+        guard let p = itemProviders.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else {
+            DispatchQueue.main.async { self.show(note: "Copy කරපු දේ text එකක් හෝ voice message එකක් නෙවෙයි.", error: true) }
+            return
+        }
         _ = p.loadObject(ofClass: NSString.self) { [weak self] obj, _ in
             guard let s = (obj as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return }
             DispatchQueue.main.async {
@@ -133,6 +142,78 @@ final class TranslatePanel: UIView, ThemedPanel {
         }
     }
 
+    // MARK: voice messages
+    private static let audioExts = ["opus", "ogg", "oga", "m4a", "mp4", "aac", "mp3", "mpeg", "wav", "flac", "aiff", "aif", "amr", "webm"]
+    private static func isAudio(_ id: String) -> Bool {
+        if let t = UTType(id), t.conforms(to: .audio) { return true }
+        let l = id.lowercased()
+        return ["opus", "ogg", "audio", "m4a", "mp3", "aac", "wav"].contains { l.contains($0) }
+    }
+    private static func audioProvider(_ ps: [NSItemProvider]) -> (NSItemProvider, String)? {
+        for p in ps {
+            if let t = p.registeredTypeIdentifiers.first(where: isAudio) { return (p, t) }
+            if p.registeredTypeIdentifiers.contains(UTType.fileURL.identifier), let name = p.suggestedName?.lowercased(),
+               audioExts.contains((name as NSString).pathExtension) { return (p, UTType.fileURL.identifier) }
+        }
+        return nil
+    }
+    private static func ext(forType t: String, name: String?) -> String {
+        if let n = name?.lowercased(), audioExts.contains((n as NSString).pathExtension) { return (n as NSString).pathExtension }
+        if let e = UTType(t)?.preferredFilenameExtension { return e }
+        let l = t.lowercased()
+        return l.contains("opus") || l.contains("ogg") ? "ogg" : l.contains("mp3") ? "mp3" : l.contains("wav") ? "wav" : "m4a"
+    }
+
+    private func loadAudio(_ p: NSItemProvider, type: String) {
+        DispatchQueue.main.async { [weak self] in
+            self?.pasteButton.isHidden = true; self?.last = nil
+            self?.show(note: "🎧 Voice message එක අහනවා…"); self?.spinner.startAnimating()
+        }
+        let name = p.suggestedName
+        let done: (Data?) -> Void = { [weak self] data in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                guard let data = data, !data.isEmpty else { self.spinner.stopAnimating(); self.show(note: "Voice message එක කියවන්න බැරි වුණා.", error: true); return }
+                self.runVoice(data, ext: Self.ext(forType: type, name: name))
+            }
+        }
+        if type == UTType.fileURL.identifier {
+            _ = p.loadObject(ofClass: URL.self) { url, _ in
+                guard let url = url else { done(nil); return }
+                let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
+                done(try? Data(contentsOf: url))
+            }
+        } else {
+            p.loadDataRepresentation(forTypeIdentifier: type) { data, _ in done(data) }
+        }
+    }
+
+    private func runVoice(_ data: Data, ext: String) {
+        task?.cancel()
+        guard data.count <= 2_200_000 else { spinner.stopAnimating(); show(note: "Voice message එක දිග වැඩියි (විනාඩි 2ක් පමණ උපරිමය).", error: true); return }
+        let target = Translator.myLanguage
+        Translator.touch(target)
+        spinner.startAnimating()
+        task = Task { [weak self] in
+            do {
+                let r = try await Translator.translateVoice(data, mime: Translator.mime(forExtension: ext), to: target)
+                await MainActor.run {
+                    guard let self = self else { return }
+                    self.spinner.stopAnimating()
+                    self.sourceText = "🎤 " + (r.transcript ?? "")
+                    self.last = r; self.render()
+                }
+            } catch {
+                await MainActor.run { self?.spinner.stopAnimating(); self?.show(note: error.localizedDescription, error: true) }
+            }
+        }
+    }
+
+    /// Something that looks like a voice message is on the clipboard (checking the types doesn't ask "Allow Paste?").
+    private var clipboardHasAudio: Bool {
+        UIPasteboard.general.types.contains(where: Self.isAudio)
+    }
+
     private func updateLangButton() { langButton.setTitle("→ \(Translator.myLanguage.native) ▾", for: .normal) }
 
     // MARK: source & translate
@@ -143,12 +224,18 @@ final class TranslatePanel: UIView, ThemedPanel {
         case 0:
             // Reading the clipboard ourselves makes iOS ask "Allow Paste?" every time, unless the user turned on
             // Settings → Swift Akuru → Paste from Other Apps → Allow (then "auto save" is ON in our settings).
+            if clipboardHasAudio {
+                last = nil
+                show(note: "🎤 Copy කරපු voice message එක translate කරන්න පහළ Paste ඔබන්න 👇")
+                pasteButton.isHidden = false
+                return
+            }
             if SharedStore.shared[bool: SharedStore.K.clipAuto] {
                 sourceText = UIPasteboard.general.string ?? ""
             } else {
                 last = nil
                 guard UIPasteboard.general.hasStrings else {
-                    show(note: "Chat එකේ message එක long-press → Copy කරලා මෙතනට එන්න. (Voice message: long-press → Share → Swift Akuru)")
+                    show(note: Self.howTo)
                     return
                 }
                 show(note: "Copy කරපු message එක translate කරන්න පහළ Paste ඔබන්න 👇")
@@ -161,11 +248,13 @@ final class TranslatePanel: UIView, ThemedPanel {
         sourceText = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
         last = nil
         guard !sourceText.isEmpty else {
-            show(note: "Chat එකේ message එක long-press → Copy කරලා මෙතනට එන්න. (Voice message: long-press → Share → Swift Akuru)")
+            show(note: Self.howTo)
             return
         }
         run()
     }
+
+    private static let howTo = "Text message: long-press → Copy කරලා මෙතනට එන්න.\nVoice message: long-press → Forward → ↗ Share → Copy කරලා මෙතනට එන්න."
 
     private func run() {
         task?.cancel()
