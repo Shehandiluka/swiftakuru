@@ -75,7 +75,7 @@ enum AIClient {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         } else {
             // translating: the cheapest model, no "thinking" (thinking tokens are billed as output)
-            let model = cheap ? "gemini-2.5-flash-lite" : (st[string: SharedStore.K.aiModelGemini].isEmpty ? "gemini-2.5-flash" : st[string: SharedStore.K.aiModelGemini])
+            let model = cheap ? "gemini-flash-lite-latest" : (st[string: SharedStore.K.aiModelGemini].isEmpty ? "gemini-2.5-flash" : st[string: SharedStore.K.aiModelGemini])
             req = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!)
             req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
             var parts: [[String: Any]] = []

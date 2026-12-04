@@ -170,7 +170,7 @@ enum Translator {
     static func reply(_ text: String, to target: Language, context: String? = nil) async throws -> String {
         touch(target)
         do {
-            var b: [String: Any] = ["text": String(text.prefix(2000)), "target": target.code, "targetName": target.name]
+            var b: [String: Any] = ["text": String(text.prefix(2000)), "target": target.code, "targetName": target.name, "maybeSinglish": looksSinglish(text)]
             if let c = context, !c.isEmpty { b["context"] = String(c.prefix(1500)) }
             let j = try await call("v1/app/reply", b)
             let r = (j["reply"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
