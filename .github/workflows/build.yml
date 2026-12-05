@@ -68,9 +68,9 @@ jobs:
           now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
           json.dump({"version": ver, "build": int(run), "date": now, "notes": notes, "ipa": ipa, "size": size}, open("update.json", "w"), ensure_ascii=False, indent=1)
           icon = f"https://raw.githubusercontent.com/{repo}/main/App/Assets.xcassets/Logo.imageset/logo.png"
-          src = {"name": "Swift Akuru", "identifier": "store.swiftpaypos.swiftakuru.source", "subtitle": "Sinhala keyboard by SwiftPayPOS",
+          src = {"name": "Swift Akuru", "identifier": "store.swiftpaypos.swiftakuru.source", "subtitle": "Sinhala keyboard by Swift Labs",
                  "iconURL": icon, "website": "https://swiftlk.com", "tintColor": "3B6CFF",
-                 "apps": [{"name": "Swift Akuru", "bundleIdentifier": "store.swiftpaypos.swiftakuru", "developerName": "SwiftPayPOS (Private) Limited",
+                 "apps": [{"name": "Swift Akuru", "bundleIdentifier": "store.swiftpaypos.swiftakuru", "developerName": "Swift Labs",
                            "subtitle": "Singlish → සිංහල keyboard with AI", "localizedDescription": "Sinhala (Singlish) keyboard with smart suggestions, AI translate, grammar fix, clipboard history, emoji and themes.",
                            "iconURL": icon, "tintColor": "3B6CFF", "category": "utilities",
                            "versions": [{"version": ver, "buildVersion": run, "date": now, "localizedDescription": "\n".join(notes), "downloadURL": ipa, "size": size, "minOSVersion": "16.0"}],

@@ -556,7 +556,7 @@ final class SettingsPanel: UIView, ThemedPanel {
         clip.addTarget(self, action: #selector(clearClip), for: .touchUpInside)
         stack.addArrangedSubview(clip)
         let about = UILabel()
-        about.text = "Swift Akuru \(UpdateChecker.currentVersion) (\(UpdateChecker.currentBuild)) · SwiftPayPOS (Pvt) Ltd · swiftlk.com"
+        about.text = "Swift Akuru \(UpdateChecker.currentVersion) (\(UpdateChecker.currentBuild)) · Swift Labs · swiftlabslk.com"
         about.font = .systemFont(ofSize: 11)
         about.textColor = theme.hint
         about.textAlignment = .center

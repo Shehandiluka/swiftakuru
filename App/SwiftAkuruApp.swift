@@ -310,7 +310,7 @@ struct MoreView: View {
                     Button("Auto-update: SideStore එකට Swift Akuru source එක add කරන්න") { if let x = UpdateChecker.sideStoreSourceURL { UIApplication.shared.open(x) } }
                 }
                 Section("About") {
-                    Text("Swift Akuru \(UpdateChecker.currentVersion) — SwiftPayPOS (Private) Limited")
+                    Text("Swift Akuru \(UpdateChecker.currentVersion) — Swift Labs")
                     Link("swiftlk.com", destination: URL(string: "https://swiftlk.com")!)
                     Text("Privacy: ඔයා type කරන දේ phone එකේම තියෙනවා. Internet එකට යන්නේ ඔයා AI button එක ඔබපු text එක විතරයි (Google/OpenAI වෙත).").font(.footnote)
                 }

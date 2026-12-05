@@ -31,7 +31,7 @@ struct HomeView: View {
                     }
                     HStack {
                         Spacer()
-                        Text("Swift Akuru v\(UpdateChecker.currentVersion) · SwiftPayPOS (Pvt) Ltd").font(.caption2).foregroundStyle(.secondary)
+                        Text("Swift Akuru v\(UpdateChecker.currentVersion) · Swift Labs").font(.caption2).foregroundStyle(.secondary)
                         Spacer()
                     }.padding(.top, 6)
                 }
