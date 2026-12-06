@@ -27,86 +27,407 @@ func fullAccessMessage(_ t: KBTheme) -> UILabel {
 }
 
 // MARK: - Emoji
-final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollectionViewDelegate {
+/// iPhone-style emoji picker: search bar, one continuous scroll (Frequently Used + categories with headers),
+/// and a bottom bar with ABC, category icons that jump/track the scroll, and a repeating delete key.
+final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
     weak var kb: KeyboardViewController?
     private var theme: KBTheme
-    private var collection: UICollectionView!
-    private let cats = UIStackView()
-    private var current: [String] = []
-    private var catIndex = 0
+    private var sections: [(name: String, cat: Int, emojis: [String])] = []   // cat: 0 = recents, 1... = EmojiData.categories
+    private let layout = UICollectionViewFlowLayout()
+    private var grid: UICollectionView!
+    private let browse = UIView()
+    private let searchBar = UIButton(type: .custom)
+    private let bottom = UIStackView()
+    private var catButtons: [UIButton] = []
+    private var currentCat = -1
+    private var deleteTimer: Timer?
+    private var lastWidth: CGFloat = 0
+
+    // search mode
+    private let searchView = UIView()
+    private let field = UIView()
+    private let queryLabel = UILabel()
+    private let resultsLayout = UICollectionViewFlowLayout()
+    private var resultsView: UICollectionView!
+    private let emptyLabel = UILabel()
+    private var results: [String] = []
+    private var query = ""
+
+    private static let symbols = ["clock", "face.smiling", "hand.raised", "heart", "pawprint", "fork.knife", "soccerball", "car", "lightbulb", "flag"]
 
     init(kb: KeyboardViewController) {
         self.kb = kb
         theme = kb.theme
         super.init(frame: .zero)
-        let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: 40, height: 40)
-        layout.minimumInteritemSpacing = 2
-        layout.minimumLineSpacing = 2
-        layout.scrollDirection = .vertical
-        layout.sectionInset = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
-        collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        collection.backgroundColor = .clear
-        collection.register(EmojiCell.self, forCellWithReuseIdentifier: "e")
-        collection.dataSource = self
-        collection.delegate = self
-        collection.translatesAutoresizingMaskIntoConstraints = false
-        cats.axis = .horizontal
-        cats.distribution = .fillEqually
-        cats.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(collection); addSubview(cats)
-        NSLayoutConstraint.activate([
-            collection.topAnchor.constraint(equalTo: topAnchor), collection.leadingAnchor.constraint(equalTo: leadingAnchor), collection.trailingAnchor.constraint(equalTo: trailingAnchor),
-            collection.bottomAnchor.constraint(equalTo: cats.topAnchor),
-            cats.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4), cats.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-            cats.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2), cats.heightAnchor.constraint(equalToConstant: 36),
-        ])
-        var icons = ["🕘"] + EmojiData.categories.map { $0.icon }
-        icons.append("⌫")
-        for (i, ic) in icons.enumerated() {
-            let b = UIButton(type: .system)
-            b.setTitle(ic, for: .normal)
-            b.titleLabel?.font = .systemFont(ofSize: ic == "⌫" ? 20 : 18)
-            b.setTitleColor(theme.specialText, for: .normal)
-            b.tag = i
-            b.layer.cornerRadius = 8
-            b.addTarget(self, action: #selector(tapCat(_:)), for: .touchUpInside)
-            cats.addArrangedSubview(b)
-        }
-        let recent = SharedStore.shared.recentEmoji
-        select(recent.isEmpty ? 1 : 0)
+        buildSections()
+        buildBrowse()
+        buildSearch()
+        searchView.isHidden = true
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    func applyTheme(_ t: KBTheme) { theme = t; collection.reloadData() }
+    private func buildSections() {
+        sections = []
+        let recent = SharedStore.shared.recentEmoji
+        if !recent.isEmpty { sections.append(("FREQUENTLY USED", 0, recent)) }
+        for (i, c) in EmojiData.categories.enumerated() { sections.append((c.name.uppercased(), i + 1, c.emojis)) }
+    }
 
-    private func select(_ i: Int) {
-        catIndex = i
-        current = i == 0 ? SharedStore.shared.recentEmoji : EmojiData.categories[i - 1].emojis
-        for v in cats.arrangedSubviews { v.backgroundColor = v.tag == i ? theme.key : .clear }
-        collection.reloadData()
-        collection.setContentOffset(.zero, animated: false)
+    // MARK: browse
+    private func buildBrowse() {
+        browse.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(browse)
+        pin(browse, to: self)
+
+        // search bar
+        searchBar.translatesAutoresizingMaskIntoConstraints = false
+        searchBar.layer.cornerRadius = 10
+        searchBar.contentHorizontalAlignment = .left
+        searchBar.titleLabel?.font = .systemFont(ofSize: 16)
+        searchBar.setTitle("  Search Emoji", for: .normal)
+        searchBar.setImage(UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)), for: .normal)
+        searchBar.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        searchBar.addTarget(self, action: #selector(openSearch), for: .touchUpInside)
+        browse.addSubview(searchBar)
+
+        // grid
+        layout.scrollDirection = .vertical
+        layout.minimumInteritemSpacing = 0
+        layout.minimumLineSpacing = 0
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 6, bottom: 8, right: 6)
+        grid = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        grid.backgroundColor = .clear
+        grid.showsVerticalScrollIndicator = false
+        grid.register(EmojiCell.self, forCellWithReuseIdentifier: "e")
+        grid.register(EmojiHeader.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "h")
+        grid.dataSource = self
+        grid.delegate = self
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        browse.addSubview(grid)
+
+        // bottom bar: ABC · categories · delete
+        bottom.axis = .horizontal
+        bottom.alignment = .center
+        bottom.distribution = .fill
+        bottom.spacing = 0
+        bottom.translatesAutoresizingMaskIntoConstraints = false
+        browse.addSubview(bottom)
+
+        let abc = UIButton(type: .system)
+        abc.setTitle("ABC", for: .normal)
+        abc.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        abc.addTarget(self, action: #selector(backToLetters), for: .touchUpInside)
+        abc.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        bottom.addArrangedSubview(abc)
+
+        let cats = UIStackView()
+        cats.axis = .horizontal
+        cats.distribution = .fillEqually
+        for (i, sym) in Self.symbols.enumerated() {
+            let b = UIButton(type: .system)
+            b.setImage(UIImage(systemName: sym, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)), for: .normal)
+            b.tag = i
+            b.layer.cornerRadius = 14
+            b.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            b.addTarget(self, action: #selector(tapCat(_:)), for: .touchUpInside)
+            b.accessibilityLabel = i == 0 ? "Frequently used" : EmojiData.categories[i - 1].name
+            catButtons.append(b)
+            cats.addArrangedSubview(b)
+        }
+        bottom.addArrangedSubview(cats)
+
+        let del = UIButton(type: .system)
+        del.setImage(UIImage(systemName: "delete.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)), for: .normal)
+        del.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        del.accessibilityLabel = "Delete"
+        del.addTarget(self, action: #selector(deleteDown), for: .touchDown)
+        del.addTarget(self, action: #selector(deleteUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        bottom.addArrangedSubview(del)
+
+        NSLayoutConstraint.activate([
+            searchBar.topAnchor.constraint(equalTo: browse.topAnchor, constant: 4),
+            searchBar.leadingAnchor.constraint(equalTo: browse.leadingAnchor, constant: 8),
+            searchBar.trailingAnchor.constraint(equalTo: browse.trailingAnchor, constant: -8),
+            searchBar.heightAnchor.constraint(equalToConstant: 34),
+            grid.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 2),
+            grid.leadingAnchor.constraint(equalTo: browse.leadingAnchor),
+            grid.trailingAnchor.constraint(equalTo: browse.trailingAnchor),
+            grid.bottomAnchor.constraint(equalTo: bottom.topAnchor),
+            bottom.leadingAnchor.constraint(equalTo: browse.leadingAnchor, constant: 2),
+            bottom.trailingAnchor.constraint(equalTo: browse.trailingAnchor, constant: -2),
+            bottom.bottomAnchor.constraint(equalTo: browse.bottomAnchor, constant: -2),
+            bottom.heightAnchor.constraint(equalToConstant: 36),
+        ])
+        applyColors()
+        highlight(sections.first?.cat ?? 1)
+    }
+
+    private func pin(_ v: UIView, to p: UIView) {
+        NSLayoutConstraint.activate([
+            v.topAnchor.constraint(equalTo: p.topAnchor), v.bottomAnchor.constraint(equalTo: p.bottomAnchor),
+            v.leadingAnchor.constraint(equalTo: p.leadingAnchor), v.trailingAnchor.constraint(equalTo: p.trailingAnchor),
+        ])
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let w = grid.bounds.width
+        guard w > 0, abs(w - lastWidth) > 0.5 else { return }
+        lastWidth = w
+        let cols: CGFloat = w > 560 ? 12 : 8
+        let side = floor((w - 12) / cols)
+        layout.itemSize = CGSize(width: side, height: side)
+        layout.headerReferenceSize = CGSize(width: w, height: 24)
+        layout.invalidateLayout()
+        grid.reloadData()
+    }
+
+    func applyTheme(_ t: KBTheme) { theme = t; applyColors(); grid.reloadData(); resultsView.reloadData() }
+
+    private func applyColors() {
+        let fieldBg = theme.dark ? UIColor.white.withAlphaComponent(0.1) : UIColor.black.withAlphaComponent(0.07)
+        searchBar.backgroundColor = fieldBg
+        searchBar.tintColor = theme.hint
+        searchBar.setTitleColor(theme.hint, for: .normal)
+        field.backgroundColor = fieldBg
+        queryLabel.textColor = theme.keyText
+        emptyLabel.textColor = theme.hint
+        for v in bottom.arrangedSubviews { v.tintColor = theme.specialText }
+        catButtons.forEach { $0.tintColor = theme.specialText }
+        highlight(currentCat)
+        for row in keyRows { for b in row { styleKey(b) } }
+    }
+
+    private func highlight(_ cat: Int) {
+        currentCat = cat
+        let sel = theme.dark ? UIColor.white.withAlphaComponent(0.16) : UIColor.black.withAlphaComponent(0.1)
+        for b in catButtons { b.backgroundColor = b.tag == cat ? sel : .clear }
     }
 
     @objc private func tapCat(_ b: UIButton) {
-        if b.tag == EmojiData.categories.count + 1 { kb?.textDocumentProxy.deleteBackward(); kb?.feedbackTick(); return }
-        select(b.tag)
+        kb?.feedbackTick()
+        guard let s = sections.firstIndex(where: { $0.cat == b.tag }) else { return }
+        highlight(b.tag)
+        grid.layoutIfNeeded()
+        if let a = layout.layoutAttributesForSupplementaryView(ofKind: UICollectionView.elementKindSectionHeader, at: IndexPath(item: 0, section: s)) {
+            let maxY = max(0, grid.contentSize.height - grid.bounds.height)
+            grid.setContentOffset(CGPoint(x: 0, y: min(a.frame.minY, maxY)), animated: false)
+        }
     }
 
-    func collectionView(_ cv: UICollectionView, numberOfItemsInSection section: Int) -> Int { current.count }
-    func collectionView(_ cv: UICollectionView, cellForItemAt ip: IndexPath) -> UICollectionViewCell {
-        let c = cv.dequeueReusableCell(withReuseIdentifier: "e", for: ip) as! EmojiCell
-        c.label.text = current[ip.item]
-        return c
+    func scrollViewDidScroll(_ sv: UIScrollView) {
+        guard sv === grid, sv.isTracking || sv.isDecelerating || sv.isDragging else { return }
+        let p = CGPoint(x: 20, y: sv.contentOffset.y + 30)
+        if let ip = grid.indexPathForItem(at: p) ?? grid.indexPathsForVisibleItems.min(), ip.section < sections.count {
+            let c = sections[ip.section].cat
+            if c != currentCat { highlight(c) }
+        }
     }
-    func collectionView(_ cv: UICollectionView, didSelectItemAt ip: IndexPath) {
-        let e = current[ip.item]
+
+    @objc private func backToLetters() { kb?.feedbackTick(); kb?.closePanel() }
+
+    @objc private func deleteDown() {
+        deleteOnce()
+        deleteTimer?.invalidate()
+        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            self?.deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in self?.deleteOnce() }
+        }
+    }
+    @objc private func deleteUp() { deleteTimer?.invalidate(); deleteTimer = nil }
+    private func deleteOnce() { kb?.textDocumentProxy.deleteBackward(); kb?.feedbackTick() }
+
+    private func pick(_ e: String) {
         kb?.insertFromPanel(e)
         kb?.feedbackTick()
         var r = SharedStore.shared.recentEmoji
         r.removeAll { $0 == e }
         r.insert(e, at: 0)
         SharedStore.shared.recentEmoji = r
+    }
+
+    // MARK: collection views
+    func numberOfSections(in cv: UICollectionView) -> Int { cv === grid ? sections.count : 1 }
+    func collectionView(_ cv: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        cv === grid ? sections[section].emojis.count : results.count
+    }
+    func collectionView(_ cv: UICollectionView, cellForItemAt ip: IndexPath) -> UICollectionViewCell {
+        let c = cv.dequeueReusableCell(withReuseIdentifier: "e", for: ip) as! EmojiCell
+        if cv === grid {
+            c.label.text = sections[ip.section].emojis[ip.item]
+            c.label.font = .systemFont(ofSize: floor(layout.itemSize.width * 0.74))
+        } else {
+            c.label.text = results[ip.item]
+            c.label.font = .systemFont(ofSize: 30)
+        }
+        return c
+    }
+    func collectionView(_ cv: UICollectionView, viewForSupplementaryElementOfKind kind: String, at ip: IndexPath) -> UICollectionReusableView {
+        let h = cv.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "h", for: ip) as! EmojiHeader
+        h.label.text = sections[ip.section].name
+        h.label.textColor = theme.hint
+        return h
+    }
+    func collectionView(_ cv: UICollectionView, didSelectItemAt ip: IndexPath) {
+        pick(cv === grid ? sections[ip.section].emojis[ip.item] : results[ip.item])
+    }
+
+    // MARK: search mode — the panel shows its own small keyboard that types into the search field
+    private var keyRows: [[UIButton]] = []
+
+    private func buildSearch() {
+        searchView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(searchView)
+        pin(searchView, to: self)
+
+        field.layer.cornerRadius = 10
+        field.translatesAutoresizingMaskIntoConstraints = false
+        let glass = UIImageView(image: UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)))
+        glass.tintColor = theme.hint
+        glass.translatesAutoresizingMaskIntoConstraints = false
+        queryLabel.font = .systemFont(ofSize: 16)
+        queryLabel.translatesAutoresizingMaskIntoConstraints = false
+        let close = UIButton(type: .system)
+        close.setImage(UIImage(systemName: "xmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16)), for: .normal)
+        close.tintColor = theme.hint
+        close.accessibilityLabel = "Close search"
+        close.addTarget(self, action: #selector(closeSearch), for: .touchUpInside)
+        close.translatesAutoresizingMaskIntoConstraints = false
+        field.addSubview(glass); field.addSubview(queryLabel); field.addSubview(close)
+        searchView.addSubview(field)
+
+        resultsLayout.scrollDirection = .horizontal
+        resultsLayout.itemSize = CGSize(width: 44, height: 44)
+        resultsLayout.minimumLineSpacing = 0
+        resultsLayout.sectionInset = UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+        resultsView = UICollectionView(frame: .zero, collectionViewLayout: resultsLayout)
+        resultsView.backgroundColor = .clear
+        resultsView.showsHorizontalScrollIndicator = false
+        resultsView.register(EmojiCell.self, forCellWithReuseIdentifier: "e")
+        resultsView.dataSource = self
+        resultsView.delegate = self
+        resultsView.translatesAutoresizingMaskIntoConstraints = false
+        searchView.addSubview(resultsView)
+
+        emptyLabel.text = "No emoji found"
+        emptyLabel.font = .systemFont(ofSize: 14)
+        emptyLabel.textAlignment = .center
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        searchView.addSubview(emptyLabel)
+
+        let rows = UIStackView()
+        rows.axis = .vertical
+        rows.distribution = .fillEqually
+        rows.spacing = 6
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        searchView.addSubview(rows)
+        let letters = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        for (ri, line) in letters.enumerated() {
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.distribution = .fillEqually
+            row.spacing = 5
+            row.isLayoutMarginsRelativeArrangement = true
+            let inset: CGFloat = ri == 0 ? 3 : (ri == 1 ? 20 : 38)
+            row.layoutMargins = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
+            var btns: [UIButton] = []
+            for ch in line {
+                let b = UIButton(type: .custom)
+                b.setTitle(String(ch), for: .normal)
+                b.titleLabel?.font = .systemFont(ofSize: 19)
+                b.addTarget(self, action: #selector(typeKey(_:)), for: .touchUpInside)
+                row.addArrangedSubview(b); btns.append(b)
+            }
+            keyRows.append(btns)
+            rows.addArrangedSubview(row)
+        }
+        let last = UIStackView()
+        last.axis = .horizontal
+        last.spacing = 6
+        last.isLayoutMarginsRelativeArrangement = true
+        last.layoutMargins = UIEdgeInsets(top: 0, left: 3, bottom: 0, right: 3)
+        let done = UIButton(type: .custom); done.setTitle("Emoji", for: .normal); done.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        done.addTarget(self, action: #selector(closeSearch), for: .touchUpInside)
+        let space = UIButton(type: .custom); space.setTitle("space", for: .normal); space.titleLabel?.font = .systemFont(ofSize: 15)
+        space.addTarget(self, action: #selector(typeSpace), for: .touchUpInside)
+        let back = UIButton(type: .custom); back.setImage(UIImage(systemName: "delete.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16)), for: .normal)
+        back.addTarget(self, action: #selector(searchBackspace), for: .touchUpInside)
+        done.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        back.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        [done, space, back].forEach { last.addArrangedSubview($0) }
+        keyRows.append([done, space, back])
+        rows.addArrangedSubview(last)
+
+        NSLayoutConstraint.activate([
+            field.topAnchor.constraint(equalTo: searchView.topAnchor, constant: 4),
+            field.leadingAnchor.constraint(equalTo: searchView.leadingAnchor, constant: 8),
+            field.trailingAnchor.constraint(equalTo: searchView.trailingAnchor, constant: -8),
+            field.heightAnchor.constraint(equalToConstant: 34),
+            glass.leadingAnchor.constraint(equalTo: field.leadingAnchor, constant: 10),
+            glass.centerYAnchor.constraint(equalTo: field.centerYAnchor),
+            queryLabel.leadingAnchor.constraint(equalTo: glass.trailingAnchor, constant: 8),
+            queryLabel.centerYAnchor.constraint(equalTo: field.centerYAnchor),
+            queryLabel.trailingAnchor.constraint(lessThanOrEqualTo: close.leadingAnchor, constant: -6),
+            close.trailingAnchor.constraint(equalTo: field.trailingAnchor, constant: -6),
+            close.centerYAnchor.constraint(equalTo: field.centerYAnchor),
+            close.widthAnchor.constraint(equalToConstant: 30),
+            resultsView.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 2),
+            resultsView.leadingAnchor.constraint(equalTo: searchView.leadingAnchor),
+            resultsView.trailingAnchor.constraint(equalTo: searchView.trailingAnchor),
+            resultsView.heightAnchor.constraint(equalToConstant: 46),
+            emptyLabel.centerXAnchor.constraint(equalTo: resultsView.centerXAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: resultsView.centerYAnchor),
+            rows.topAnchor.constraint(equalTo: resultsView.bottomAnchor, constant: 2),
+            rows.leadingAnchor.constraint(equalTo: searchView.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: searchView.trailingAnchor),
+            rows.bottomAnchor.constraint(equalTo: searchView.bottomAnchor, constant: -4),
+        ])
+        for row in keyRows { for b in row { styleKey(b) } }
+        updateSearch()
+    }
+
+    private func styleKey(_ b: UIButton) {
+        let special = b.currentTitle == nil || b.currentTitle == "Emoji"
+        b.backgroundColor = special ? theme.special : theme.key
+        b.setTitleColor(special ? theme.specialText : theme.keyText, for: .normal)
+        b.tintColor = theme.specialText
+        b.layer.cornerRadius = 6
+    }
+
+    @objc private func openSearch() {
+        kb?.feedbackTick()
+        query = ""
+        updateSearch()
+        browse.isHidden = true
+        searchView.isHidden = false
+    }
+    @objc private func closeSearch() {
+        kb?.feedbackTick()
+        searchView.isHidden = true
+        browse.isHidden = false
+        // show what was just picked under Frequently Used
+        let hadRecents = sections.first?.cat == 0
+        buildSections()
+        grid.reloadData()
+        if !hadRecents, sections.first?.cat == 0 { highlight(0) }
+    }
+    @objc private func typeKey(_ b: UIButton) { guard let t = b.currentTitle else { return }; kb?.feedbackTick(); query += t; updateSearch() }
+    @objc private func typeSpace() { kb?.feedbackTick(); if !query.isEmpty, !query.hasSuffix(" ") { query += " "; updateSearch() } }
+    @objc private func searchBackspace() { kb?.feedbackTick(); if !query.isEmpty { query.removeLast(); updateSearch() } }
+
+    private func updateSearch() {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty {
+            queryLabel.text = "Search Emoji"
+            queryLabel.textColor = theme.hint
+            results = Array(SharedStore.shared.recentEmoji.prefix(30))
+        } else {
+            queryLabel.text = query + "▏"
+            queryLabel.textColor = theme.keyText
+            results = EmojiData.search(q)
+        }
+        emptyLabel.isHidden = !(results.isEmpty && !q.isEmpty)
+        resultsView?.reloadData()
+        resultsView?.setContentOffset(.zero, animated: false)
     }
 }
 
@@ -116,9 +437,27 @@ final class EmojiCell: UICollectionViewCell {
         super.init(frame: frame)
         label.font = .systemFont(ofSize: 30)
         label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
         label.frame = contentView.bounds
         label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         contentView.addSubview(label)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var isHighlighted: Bool { didSet { contentView.transform = isHighlighted ? CGAffineTransform(scaleX: 1.18, y: 1.18) : .identity } }
+}
+
+final class EmojiHeader: UICollectionReusableView {
+    let label = UILabel()
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.font = .systemFont(ofSize: 11, weight: .semibold)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+        ])
     }
     required init?(coder: NSCoder) { fatalError() }
 }

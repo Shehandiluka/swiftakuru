@@ -340,6 +340,7 @@ final class KeyboardViewController: UIInputViewController {
         lastCommit = nil
         if wijesekara, page == .letters { typeWijesekara(c); return }
         if singlish, page == .letters, c.count == 1, let ch = c.first, ch.isASCII, ch.isLetter {
+            deleting = false
             composing += c
             updateComposition()
             releaseShiftOnce()
@@ -383,6 +384,7 @@ final class KeyboardViewController: UIInputViewController {
     private func typeAlt(_ a: KeyAlt) {
         feedbackTick()
         if a.direct { typeCharDirect(a.value); return }
+        deleting = false
         composing += a.value
         updateComposition()
         releaseShiftOnce()
@@ -406,6 +408,9 @@ final class KeyboardViewController: UIInputViewController {
 
     /// The word space would type for the current Singlish (learned best word, else the direct conversion).
     private var bestFor: (roman: String, word: String)?
+    /// true while letters are being removed with backspace: the field shows exactly what is left of your spelling
+    /// and no other words are suggested (they jumped around with every letter deleted).
+    private var deleting = false
 
     func commitComposition(word: String? = nil, chosen: Bool = false) {
         guard !composing.isEmpty else { return }
@@ -416,6 +421,7 @@ final class KeyboardViewController: UIInputViewController {
         if live { replaceTail(old: composedShown, with: w) } else { input.insertText(w) }
         WordStore.shared.learn(w, roman: composing, previous: previousWord, chosen: chosen, rejected: chosen ? best : nil)
         bestFor = nil
+        deleting = false
         previousWord = w
         composing = ""
         composedShown = ""
@@ -423,7 +429,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func cancelComposition() {
         if live && !composedShown.isEmpty { replaceTail(old: composedShown, with: "") }
-        composing = ""; composedShown = ""
+        composing = ""; composedShown = ""; deleting = false
     }
 
     private static func str(_ s: ArraySlice<Unicode.Scalar>) -> String {
@@ -549,6 +555,7 @@ final class KeyboardViewController: UIInputViewController {
             if lc.taught { WordStore.shared.untaught(lc.word, roman: lc.roman); suppressTaught = lc.roman }
             composing = lc.roman
             composedShown = ""
+            deleting = true
             updateComposition()
             feedbackTick()
             return
@@ -583,8 +590,9 @@ final class KeyboardViewController: UIInputViewController {
 
     private func deleteOnce() {
         if !composing.isEmpty {
+            deleting = true
             composing.removeLast()
-            if composing.isEmpty { cancelComposition(); refreshBar() } else { updateComposition() }
+            if composing.isEmpty { deleting = false; cancelComposition(); refreshBar() } else { updateComposition() }
             return
         }
         input.deleteBackward()
@@ -622,6 +630,12 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: suggestion bar
     func refreshBar() {
         if panel != nil { return }
+        if !composing.isEmpty, deleting {
+            let direct = Singlish.convert(composing)
+            bestFor = (composing, direct)
+            bar.showSuggestions([direct], primary: 0)
+            return
+        }
         if !composing.isEmpty {
             let sug = WordStore.shared.sinhalaSuggestions(roman: composing, context: contextWords())
             var list = sug.list, primary = sug.primary

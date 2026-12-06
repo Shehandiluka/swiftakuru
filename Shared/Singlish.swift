@@ -220,7 +220,26 @@ enum Singlish {
     ]
 
     /// Sinhala word → fuzzy roman skeleton (same space as romanSkeleton)
-    static func sinhalaSkeleton(_ si: String) -> String {
+    static func sinhalaSkeleton(_ si: String) -> String { romanSkeleton(sinhalaRaw(si)) }
+
+    /// A close (not fuzzy) spelling key: only long/short vowels, aspiration and doubled letters may differ.
+    /// hiibru ≈ හීබෲ, but sansa ≠ සංගය — used to decide whether space may swap in a dictionary word.
+    static func strictKey(_ roman: String) -> String {
+        var r = roman.lowercased()
+        for (a, b) in [("zdh", "nd"), ("zd", "nd"), ("zg", "ng"), ("zb", "mb"), ("x", "n"), ("w", "v"), ("aee", "a"), ("aae", "a"), ("ae", "a"), ("ee", "e"), ("ii", "i"), ("oo", "u"), ("uu", "u"), ("aa", "a")] {
+            r = r.replacingOccurrences(of: a, with: b)
+        }
+        var out = ""; var prev: Character = " "
+        for ch in r {
+            if ch == "h", "kgcjtdpbs".contains(prev) { continue }
+            if ch == prev { continue }
+            out.append(ch); prev = ch
+        }
+        return out
+    }
+    static func sinhalaStrictKey(_ si: String) -> String { strictKey(sinhalaRaw(si)) }
+
+    private static func sinhalaRaw(_ si: String) -> String {
         var roman = ""
         let scalars = Array(si.unicodeScalars)
         var i = 0
@@ -248,7 +267,7 @@ enum Singlish {
             }
             i += 1
         }
-        return romanSkeleton(roman)
+        return roman
     }
 
     static func isSinhala(_ s: String) -> Bool { s.unicodeScalars.contains { $0.value >= 0x0D80 && $0.value <= 0x0DFF } }

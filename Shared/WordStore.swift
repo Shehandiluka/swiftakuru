@@ -290,7 +290,9 @@ final class WordStore {
         // The letter-by-letter spelling isn't a real word (hiibru → හීබ්‍රු) but the dictionary has one that sounds the same
         // (හීබෲ) → space types the dictionary word; the direct spelling stays as the 2nd choice and one backspace undoes it.
         let directKnown = data.words[direct] != nil || BaseLexicon.shared.count(direct) > 0
-        let real = directKnown ? nil : ranked.first { $0 != direct && skeleton($0) == skel && (data.words[$0] != nil || BaseLexicon.shared.count($0) >= 3) }
+        // Only a close spelling match counts (vowel length / aspiration) — never a different word that merely sounds alike.
+        let strict = Singlish.strictKey(roman)
+        let real = directKnown ? nil : ranked.first { $0 != direct && skeleton($0) == skel && Singlish.sinhalaStrictKey($0) == strict && (data.words[$0] != nil || BaseLexicon.shared.count($0) >= 3) }
         let first = taught ? top : (real ?? direct)
         var out = [first]
         if first != direct { out.append(direct) }

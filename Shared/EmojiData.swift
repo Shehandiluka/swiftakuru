@@ -38,10 +38,20 @@ enum EmojiData {
     }
 
     static func search(_ q: String) -> [String] {
-        let s = q.lowercased()
-        guard !s.isEmpty else { return [] }
+        let terms = q.lowercased().split(separator: " ").map(String.init).filter { !$0.isEmpty }
+        guard let first = terms.first else { return [] }
         var out: [String] = []
-        for (k, v) in keywords where k.hasPrefix(s) { for e in v where !out.contains(e) { out.append(e) } }
+        // Sinhala / Singlish / short keywords first
+        if terms.count == 1 { for (k, v) in keywords where k.hasPrefix(first) { for e in v where !out.contains(e) { out.append(e) } } }
+        // then every emoji whose English name has a word starting with each term ("red hea" → ❤️)
+        for e in allEmojis where !out.contains(e) {
+            guard let words = nameWords[e] else { continue }
+            if terms.allSatisfy({ t in words.contains { $0.hasPrefix(t) } }) { out.append(e) }
+            if out.count >= 80 { break }
+        }
         return out
     }
+
+    static let allEmojis: [String] = categories.flatMap { $0.emojis }
+    private static let nameWords: [String: [String]] = EmojiNames.all.mapValues { $0.split(separator: " ").map(String.init) }
 }
