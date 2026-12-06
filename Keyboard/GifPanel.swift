@@ -18,7 +18,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
     private let mini = MiniSearchKeyboard()
     private var query = ""
     private var gifs: [GifItem] = []
-    private var next = ""
+    private var nextPos = ""
     private var loading = false
     private var stickers: [SinhalaSticker] = SinhalaSticker.all
     private var task: URLSessionDataTask?
@@ -156,7 +156,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
             return
         }
         guard kb?.hasFullAccess == true else { gifs = []; grid.reloadData(); status.text = "GIF වලට \"Allow Full Access\" ON කරන්න ඕන."; return }
-        gifs = []; next = ""
+        gifs = []; nextPos = ""
         grid.reloadData()
         load(more: false)
     }
@@ -167,7 +167,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
         if !more { spinner.startAnimating() }
         var c = URLComponents(url: Translator.server.appendingPathComponent("v1/app/gifs"), resolvingAgainstBaseURL: false)!
         var q = [URLQueryItem(name: "install", value: Translator.installId), URLQueryItem(name: "q", value: query.trimmingCharacters(in: .whitespaces))]
-        if more, !next.isEmpty { q.append(URLQueryItem(name: "pos", value: next)) }
+        if more, !nextPos.isEmpty { q.append(URLQueryItem(name: "pos", value: nextPos)) }
         c.queryItems = q
         let asked = query
         task?.cancel()
@@ -191,7 +191,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
                     guard let id = x["id"] as? String, let p = (x["preview"] as? String).flatMap(URL.init(string:)), let g = (x["gif"] as? String).flatMap(URL.init(string:)) else { return nil }
                     return GifItem(id: id, preview: p, gif: g, w: CGFloat(x["w"] as? Double ?? 1), h: CGFloat(x["h"] as? Double ?? 1))
                 }
-                self.next = j["next"] as? String ?? ""
+                self.nextPos = j["next"] as? String ?? ""
                 self.gifs += items
                 if self.gifs.isEmpty { self.status.text = "GIF එකක් හම්බුනේ නැහැ" }
                 self.grid.reloadData()
@@ -221,7 +221,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
         return c
     }
     func collectionView(_ cv: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt ip: IndexPath) {
-        if mode == .gif, ip.item >= gifs.count - 6, !next.isEmpty { load(more: true) }
+        if mode == .gif, ip.item >= gifs.count - 6, !nextPos.isEmpty { load(more: true) }
     }
     func collectionView(_ cv: UICollectionView, didSelectItemAt ip: IndexPath) {
         kb?.feedbackTick()
