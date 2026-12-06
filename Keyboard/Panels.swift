@@ -37,6 +37,8 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
     private var grid: UICollectionView!
     private let browse = UIView()
     private let searchBar = UIButton(type: .custom)
+    private let gifButton = UIButton(type: .custom)
+    private let stickerButton = UIButton(type: .custom)
     private let bottom = UIStackView()
     private var catButtons: [UIButton] = []
     private var currentCat = -1
@@ -89,6 +91,17 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         searchBar.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
         searchBar.addTarget(self, action: #selector(openSearch), for: .touchUpInside)
         browse.addSubview(searchBar)
+        gifButton.setTitle("GIF", for: .normal)
+        gifButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .heavy)
+        gifButton.layer.cornerRadius = 8
+        gifButton.accessibilityLabel = "GIFs"
+        gifButton.addTarget(self, action: #selector(openGifs), for: .touchUpInside)
+        stickerButton.setTitle("ස්ටිකර්", for: .normal)
+        stickerButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .bold)
+        stickerButton.layer.cornerRadius = 8
+        stickerButton.accessibilityLabel = "Sinhala stickers"
+        stickerButton.addTarget(self, action: #selector(openStickers), for: .touchUpInside)
+        for b in [gifButton, stickerButton] { b.translatesAutoresizingMaskIntoConstraints = false; browse.addSubview(b) }
 
         // grid
         layout.scrollDirection = .vertical
@@ -104,6 +117,9 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         grid.delegate = self
         grid.translatesAutoresizingMaskIntoConstraints = false
         browse.addSubview(grid)
+        let lp = UILongPressGestureRecognizer(target: self, action: #selector(longPress(_:)))
+        lp.minimumPressDuration = 0.35
+        grid.addGestureRecognizer(lp)
 
         // bottom bar: ABC · categories · delete
         bottom.axis = .horizontal
@@ -147,8 +163,14 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         NSLayoutConstraint.activate([
             searchBar.topAnchor.constraint(equalTo: browse.topAnchor, constant: 4),
             searchBar.leadingAnchor.constraint(equalTo: browse.leadingAnchor, constant: 8),
-            searchBar.trailingAnchor.constraint(equalTo: browse.trailingAnchor, constant: -8),
+            searchBar.trailingAnchor.constraint(equalTo: gifButton.leadingAnchor, constant: -6),
             searchBar.heightAnchor.constraint(equalToConstant: 34),
+            gifButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            gifButton.widthAnchor.constraint(equalToConstant: 44), gifButton.heightAnchor.constraint(equalToConstant: 30),
+            stickerButton.leadingAnchor.constraint(equalTo: gifButton.trailingAnchor, constant: 6),
+            stickerButton.trailingAnchor.constraint(equalTo: browse.trailingAnchor, constant: -8),
+            stickerButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            stickerButton.widthAnchor.constraint(equalToConstant: 60), stickerButton.heightAnchor.constraint(equalToConstant: 30),
             grid.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 2),
             grid.leadingAnchor.constraint(equalTo: browse.leadingAnchor),
             grid.trailingAnchor.constraint(equalTo: browse.trailingAnchor),
@@ -189,6 +211,7 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         searchBar.backgroundColor = fieldBg
         searchBar.tintColor = theme.hint
         searchBar.setTitleColor(theme.hint, for: .normal)
+        for b in [gifButton, stickerButton] { b.backgroundColor = fieldBg; b.setTitleColor(theme.specialText, for: .normal) }
         field.backgroundColor = fieldBg
         queryLabel.textColor = theme.keyText
         emptyLabel.textColor = theme.hint
@@ -224,6 +247,9 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         }
     }
 
+    @objc private func openGifs() { kb?.feedbackTick(); if let kb = kb { kb.showPanel(GifPanel(kb: kb, mode: .gif)) } }
+    @objc private func openStickers() { kb?.feedbackTick(); if let kb = kb { kb.showPanel(GifPanel(kb: kb, mode: .stickers)) } }
+
     @objc private func backToLetters() { kb?.feedbackTick(); kb?.closePanel() }
 
     @objc private func deleteDown() {
@@ -253,7 +279,7 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
     func collectionView(_ cv: UICollectionView, cellForItemAt ip: IndexPath) -> UICollectionViewCell {
         let c = cv.dequeueReusableCell(withReuseIdentifier: "e", for: ip) as! EmojiCell
         if cv === grid {
-            c.label.text = sections[ip.section].emojis[ip.item]
+            c.label.text = toned(sections[ip.section].emojis[ip.item])
             c.label.font = .systemFont(ofSize: floor(layout.itemSize.width * 0.74))
         } else {
             c.label.text = results[ip.item]
@@ -268,7 +294,74 @@ final class EmojiPanel: UIView, ThemedPanel, UICollectionViewDataSource, UIColle
         return h
     }
     func collectionView(_ cv: UICollectionView, didSelectItemAt ip: IndexPath) {
-        pick(cv === grid ? sections[ip.section].emojis[ip.item] : results[ip.item])
+        pick(cv === grid ? toned(sections[ip.section].emojis[ip.item]) : toned(results[ip.item]))
+    }
+
+    // MARK: skin tones — long-press an emoji that has them; the choice is remembered for that emoji
+    private var tonePopup: UIView?
+    private static func base(_ e: String) -> String {
+        String(String.UnicodeScalarView(e.unicodeScalars.filter { !(0x1F3FB...0x1F3FF).contains($0.value) }))
+    }
+    private static func toneBase(_ e: String) -> String? {
+        if EmojiNames.tones[e] != nil { return e }
+        let b = base(e)
+        if EmojiNames.tones[b] != nil { return b }
+        let withVS = b.unicodeScalars.count == 1 ? b + "\u{FE0F}" : b
+        return EmojiNames.tones[withVS] != nil ? withVS : nil
+    }
+    private func toned(_ e: String) -> String {
+        guard EmojiNames.tones[e] != nil, let m = SharedStore.shared.defaults.dictionary(forKey: SharedStore.K.skinTone) as? [String: String], let v = m[e] else { return e }
+        return v
+    }
+    @objc private func longPress(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, let ip = grid.indexPathForItem(at: g.location(in: grid)), let cell = grid.cellForItem(at: ip) else { return }
+        guard let b = Self.toneBase(sections[ip.section].emojis[ip.item]), let variants = EmojiNames.tones[b] else { return }
+        kb?.feedbackTick()
+        showTones(base: b, options: [b] + variants, over: cell.convert(cell.bounds, to: self))
+    }
+    private func showTones(base: String, options: [String], over r: CGRect) {
+        tonePopup?.removeFromSuperview()
+        let shade = UIControl(frame: bounds)
+        shade.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        shade.addTarget(self, action: #selector(hideTones), for: .touchUpInside)
+        let box = UIStackView()
+        box.axis = .horizontal
+        box.distribution = .fillEqually
+        box.spacing = 2
+        box.isLayoutMarginsRelativeArrangement = true
+        box.layoutMargins = UIEdgeInsets(top: 4, left: 6, bottom: 4, right: 6)
+        box.backgroundColor = theme.dark ? UIColor(white: 0.22, alpha: 1) : .white
+        box.layer.cornerRadius = 12
+        box.layer.shadowColor = UIColor.black.cgColor
+        box.layer.shadowOpacity = 0.35
+        box.layer.shadowRadius = 8
+        box.layer.shadowOffset = CGSize(width: 0, height: 3)
+        for o in options {
+            let btn = UIButton(type: .system)
+            btn.setTitle(o, for: .normal)
+            btn.titleLabel?.font = .systemFont(ofSize: 30)
+            btn.accessibilityValue = base
+            btn.addTarget(self, action: #selector(pickTone(_:)), for: .touchUpInside)
+            box.addArrangedSubview(btn)
+        }
+        let w = min(bounds.width - 12, CGFloat(options.count) * 46 + 12), h: CGFloat = 52
+        var x = r.midX - w / 2
+        x = max(6, min(x, bounds.width - w - 6))
+        let y = max(2, r.minY - h - 4)
+        box.frame = CGRect(x: x, y: y, width: w, height: h)
+        shade.addSubview(box)
+        addSubview(shade)
+        tonePopup = shade
+    }
+    @objc private func hideTones() { tonePopup?.removeFromSuperview(); tonePopup = nil }
+    @objc private func pickTone(_ b: UIButton) {
+        guard let e = b.currentTitle, let base = b.accessibilityValue else { return }
+        var m = (SharedStore.shared.defaults.dictionary(forKey: SharedStore.K.skinTone) as? [String: String]) ?? [:]
+        if e == base { m.removeValue(forKey: base) } else { m[base] = e }
+        SharedStore.shared.defaults.set(m, forKey: SharedStore.K.skinTone)
+        hideTones()
+        pick(e)
+        grid.reloadData()
     }
 
     // MARK: search mode — the panel shows its own small keyboard that types into the search field
@@ -875,6 +968,7 @@ final class SettingsPanel: UIView, ThemedPanel {
         toggle("Auto capital letters", SharedStore.K.autoCap)
         toggle("Space දෙපාරක් = full stop", SharedStore.K.doubleSpace)
         toggle("Number row", SharedStore.K.numberRow, rebuild: true)
+        toggle("ඊළඟ වචනය යෝජනා කරන්න (next word)", SharedStore.K.nextWord)
         toggle("Emoji suggestions", SharedStore.K.emojiSuggest)
         toggle("මම type කරන වචන ඉගෙනගන්න", SharedStore.K.learnWords)
 

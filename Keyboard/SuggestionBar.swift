@@ -68,6 +68,40 @@ final class SuggestionBar: UIView {
         }
     }
 
+    /// Next-word predictions after a space, with a small button on the left that brings back the tools.
+    private var toolsAction: (() -> Void)?
+    func showPredictions(_ words: [String], tools: @escaping () -> Void) {
+        clear()
+        items = words
+        toolsAction = tools
+        stack.distribution = .fill
+        let t = UIButton(type: .system)
+        t.setImage(SuggestionBar.icon("square.grid.2x2"), for: .normal)
+        t.tintColor = theme.specialText
+        t.accessibilityLabel = "Tools"
+        t.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        t.addTarget(self, action: #selector(tapTools), for: .touchUpInside)
+        stack.addArrangedSubview(t)
+        let inner = UIStackView()
+        inner.axis = .horizontal
+        inner.distribution = .fillEqually
+        inner.spacing = 4
+        for (i, s) in words.enumerated() {
+            let b = UIButton(type: .system)
+            b.setTitle(s, for: .normal)
+            b.titleLabel?.font = Singlish.isSinhala(s) ? .systemFont(ofSize: 18) : .systemFont(ofSize: 17)
+            b.titleLabel?.lineBreakMode = .byTruncatingTail
+            b.setTitleColor(theme.specialText, for: .normal)
+            b.backgroundColor = theme.key.withAlphaComponent(0.35)
+            b.layer.cornerRadius = 8
+            b.tag = i
+            b.addTarget(self, action: #selector(tapItem(_:)), for: .touchUpInside)
+            inner.addArrangedSubview(b)
+        }
+        stack.addArrangedSubview(inner)
+    }
+    @objc private func tapTools() { toolsAction?() }
+
     @objc private func tapItem(_ b: UIButton) {
         guard items.indices.contains(b.tag) else { return }
         onPick?(items[b.tag])

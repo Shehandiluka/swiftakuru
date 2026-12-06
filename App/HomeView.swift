@@ -51,6 +51,7 @@ struct HomeView: View {
         WordStore.shared.waitUntilLoaded()
         stats = WordStore.shared.stats
         await acc.ping()
+        await acc.autoBackupIfDue()
         await acc.refresh()
         update = await UpdateChecker.check(force: true)
     }

@@ -143,7 +143,7 @@ final class KeyboardViewController: UIInputViewController {
         super.didReceiveMemoryWarning()
         KBDiag.memoryWarning()
         // give memory back so iOS does not close the keyboard
-        if panel is EmojiPanel || panel is TranslatePanel { closePanel() }
+        if panel is EmojiPanel || panel is GifPanel || panel is TranslatePanel { closePanel() }
         bar.lastEmoji = []
     }
 
@@ -270,7 +270,7 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: key handling
     func handle(_ s: KeySpec, _ e: KeyboardView.Event) {
-        if case .down = e { verifyComposition() }
+        if case .down = e { verifyComposition(); toolsPinned = false }
         switch e {
         case .down:
             feedback(s)
@@ -411,6 +411,8 @@ final class KeyboardViewController: UIInputViewController {
     /// true while letters are being removed with backspace: the field shows exactly what is left of your spelling
     /// and no other words are suggested (they jumped around with every letter deleted).
     private var deleting = false
+    /// the tools button on the prediction bar was tapped: keep the tools until the next key
+    private var toolsPinned = false
 
     func commitComposition(word: String? = nil, chosen: Bool = false) {
         guard !composing.isEmpty else { return }
@@ -667,8 +669,19 @@ final class KeyboardViewController: UIInputViewController {
                 }
             }
         }
-        // after a word: next-word predictions + emoji
-        // after a space the bar goes back to the tools (no next-word suggestions there)
+        // after a space: the words you usually write next (your own language model), with a button for the tools
+        if store[bool: SharedStore.K.nextWord], !WordStore.paused, !toolsPinned, panel == nil {
+            let before = input.documentContextBeforeInput ?? ""
+            if before.hasSuffix(" "), !before.hasSuffix("  ") {
+                let ctx = contextWords()
+                let wantSinhala = singlish || wijesekara || ctx.last.map(Singlish.isSinhala) == true
+                let next = WordStore.shared.nextWords(context: ctx, max: 6).filter { Singlish.isSinhala($0) == wantSinhala }.prefix(3)
+                if !next.isEmpty {
+                    bar.showPredictions(Array(next)) { [weak self] in self?.toolsPinned = true; self?.refreshBar() }
+                    return
+                }
+            }
+        }
         bar.showToolbar(clipboard: hasFullAccess && (!ClipboardStore.shared.items.isEmpty || ClipboardStore.shared.pending), update: pendingUpdate != nil,
                         secret: hasFullAccess && ChatService.signedInHint && draft == nil)
     }
@@ -825,6 +838,7 @@ final class KeyboardViewController: UIInputViewController {
     private func panelTitle(_ p: UIView) -> String {
         switch p {
         case is EmojiPanel: return "Emoji"
+        case is GifPanel: return "GIF & Stickers"
         case is ClipboardPanel: return "Clipboard"
         case is AIPanel: return "✨ Swift AI"
         case is TranslatePanel: return "🌐 Translate & Reply"

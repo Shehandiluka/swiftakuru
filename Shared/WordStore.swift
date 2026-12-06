@@ -383,3 +383,51 @@ final class WordStore {
 
     var learnedList: [(String, Int)] { data.words.sorted { $0.value > $1.value }.map { ($0.key, $0.value) } }
 }
+
+// MARK: - cloud backup (portable format shared with the Android app)
+// { v:1, platform, words, romanOf, picks, lastDay, lm:{ w:{context:{next:n}}, c:{word:n}, ch:{chars:{next:n}} } }
+extension WordStore {
+    /// Your learned words as the portable backup file (read from disk, so words the keyboard learned are included).
+    func exportBackup(platform: String = "ios") -> Data? {
+        q.sync {}
+        let m = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Model.self, from: $0) } ?? data
+        var lmW: [String: [String: Int]] = [:]
+        for (k, c) in m.lm.words { lmW[k] = c.n }
+        let o: [String: Any] = [
+            "v": 1, "platform": platform, "at": Int(Date().timeIntervalSince1970),
+            "words": m.words, "romanOf": m.romanOf, "picks": m.picks, "lastDay": m.lastDay,
+            "lm": ["w": lmW, "c": m.lm.cont, "ch": m.lm.chars],
+        ]
+        return try? JSONSerialization.data(withJSONObject: o)
+    }
+
+    /// Adds a backup to what this phone already knows (counts are merged, nothing you learned here is lost).
+    /// Returns how many words the backup had, or nil if the file isn't a Swift Akuru backup.
+    @discardableResult
+    func importBackup(_ raw: Data) -> Int? {
+        guard let o = try? JSONSerialization.jsonObject(with: raw) as? [String: Any], (o["v"] as? Int) == 1 else { return nil }
+        func ints(_ x: Any?) -> [String: Int] { (x as? [String: Any])?.compactMapValues { ($0 as? NSNumber)?.intValue } ?? [:] }
+        func nested(_ x: Any?) -> [String: [String: Int]] { (x as? [String: Any])?.mapValues { ints($0) } ?? [:] }
+        q.sync {}
+        var m = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Model.self, from: $0) } ?? data
+        let words = ints(o["words"])
+        for (w, n) in words { m.words[w] = max(m.words[w] ?? 0, n) }
+        for (w, d) in ints(o["lastDay"]) { m.lastDay[w] = max(m.lastDay[w] ?? 0, d) }
+        for (w, r) in (o["romanOf"] as? [String: String]) ?? [:] where m.romanOf[w] == nil { m.romanOf[w] = r }
+        for (r, ch) in nested(o["picks"]) { for (w, n) in ch { m.picks[r, default: [:]][w] = max(m.picks[r]?[w] ?? 0, n) } }
+        if let lm = o["lm"] as? [String: Any] {
+            for (k, next) in nested(lm["w"]) {
+                var c = m.lm.words[k] ?? PersonalLM.Ctx()
+                for (w, n) in next { c.n[w] = max(c.n[w] ?? 0, n) }
+                c.total = c.n.values.reduce(0, +)
+                m.lm.words[k] = c
+            }
+            for (w, n) in ints(lm["c"]) { m.lm.cont[w] = max(m.lm.cont[w] ?? 0, n) }
+            m.lm.contTotal = m.lm.cont.values.reduce(0, +)
+            for (k, next) in nested(lm["ch"]) { for (c, n) in next { m.lm.chars[k, default: [:]][c] = max(m.lm.chars[k]?[c] ?? 0, n) } }
+        }
+        let apply = { self.data = m; self.dirty = true; self.save() }
+        if Thread.isMainThread { apply() } else { DispatchQueue.main.sync(execute: apply) }
+        return words.count
+    }
+}

@@ -121,9 +121,64 @@ final class AppAccount: NSObject, ObservableObject, ASWebAuthenticationPresentat
         SharedStore.shared.defaults.removeObject(forKey: "app.profile")
     }
 
+    // MARK: learned-words backup (private file in your account; restore on a new phone — iPhone or Android)
+    struct BackupInfo { let words: Int; let at: Date; let platform: String }
+    @Published private(set) var backup: BackupInfo?
+    @Published var backupBusy = false
+
+    func loadBackupInfo() async {
+        guard signedIn, let d = try? await request("/v1/app/backup?info=1", method: "GET", body: nil),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+        backup = (j["exists"] as? Bool) == true
+            ? BackupInfo(words: j["words"] as? Int ?? 0, at: Date(timeIntervalSince1970: j["at"] as? Double ?? 0), platform: j["platform"] as? String ?? "")
+            : nil
+    }
+
+    func backupNow(silent: Bool = false) async {
+        guard signedIn, !backupBusy else { return }
+        backupBusy = true; defer { backupBusy = false }
+        guard let data = await Task.detached(operation: { WordStore.shared.exportBackup() }).value else { if !silent { message = "Backup එක හදන්න බැරි වුණා." }; return }
+        do {
+            _ = try await request("/v1/app/backup", method: "PUT", raw: data)
+            SharedStore.shared.defaults.set(Date().timeIntervalSince1970, forKey: "backup.last")
+            await loadBackupInfo()
+            if !silent { message = "✓ ඉගෙනගත්ත වචන backup කළා." }
+        } catch { if !silent { message = "Backup අසාර්ථකයි — internet එක check කරලා ආයේ try කරන්න." } }
+    }
+
+    func restoreBackup() async {
+        guard signedIn, !backupBusy else { return }
+        backupBusy = true; defer { backupBusy = false }
+        do {
+            let d = try await request("/v1/app/backup", method: "GET", body: nil)
+            guard let n = WordStore.shared.importBackup(d) else { message = "Backup එක කියවන්න බැරි වුණා."; return }
+            message = "✓ වචන \(n)ක් restore කළා. Keyboard එක ඊළඟ පාර open කරද්දී ඒවා වැඩ."
+        } catch { message = "Restore අසාර්ථකයි — internet එක check කරලා ආයේ try කරන්න." }
+    }
+
+    /// Once a day while the app is opened (if on): a quiet backup.
+    func autoBackupIfDue() async {
+        guard signedIn, SharedStore.shared[bool: SharedStore.K.backupAuto] else { return }
+        let last = SharedStore.shared.defaults.double(forKey: "backup.last")
+        guard Date().timeIntervalSince1970 - last > 86400 else { return }
+        await backupNow(silent: true)
+    }
+
     struct APIError: Error { let status: Int }
+    private func request(_ path: String, method: String, raw: Data) async throws -> Data {
+        var r = URLRequest(url: URL(string: Self.base.absoluteString + path)!)
+        r.httpMethod = method
+        r.timeoutInterval = 60
+        if let t = token { r.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = raw
+        let (d, resp) = try await URLSession.shared.data(for: r)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw APIError(status: code) }
+        return d
+    }
     private func request(_ path: String, method: String, body: [String: Any]?) async throws -> Data {
-        var r = URLRequest(url: Self.base.appendingPathComponent(String(path.dropFirst())))
+        var r = URLRequest(url: URL(string: Self.base.absoluteString + path)!)   // keeps any ?query
         r.httpMethod = method
         r.timeoutInterval = 20
         if let t = token { r.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
@@ -155,6 +210,25 @@ struct AccountView: View {
                     }.padding(.vertical, 6)
                 }
                 Section {
+                    Button { Task { await acc.backupNow() } } label: {
+                        Label(acc.backupBusy ? "Backup කරනවා…" : "දැන් backup කරන්න", systemImage: "icloud.and.arrow.up")
+                    }.disabled(acc.backupBusy)
+                    if acc.backup != nil {
+                        Button { Task { await acc.restoreBackup() } } label: {
+                            Label("Backup එකෙන් restore කරන්න", systemImage: "icloud.and.arrow.down")
+                        }.disabled(acc.backupBusy)
+                    }
+                    Toggle("දිනපතා ඉබේම backup කරන්න", isOn: Binding(get: { SharedStore.shared[bool: SharedStore.K.backupAuto] }, set: { SharedStore.shared[bool: SharedStore.K.backupAuto] = $0 }))
+                } header: {
+                    Text("ඉගෙනගත්ත වචන backup")
+                } footer: {
+                    if let b = acc.backup {
+                        Text("අන්තිම backup: \(b.at.formatted(date: .abbreviated, time: .shortened)) · වචන \(b.words) · \(b.platform == "android" ? "Android" : "iPhone"). Phone එක මාරු කළත් (iPhone හෝ Android) මේ account එකෙන් sign in වෙලා restore කරන්න.")
+                    } else {
+                        Text("Keyboard එක ඉගෙනගත්ත වචන ඔයාගේ account එකේ private විදියට තියාගන්නවා. අලුත් phone එකකදී restore කරන්න පුළුවන්.")
+                    }
+                }
+                Section {
                     Button("Sign out") { Task { await acc.signOut() } }
                     Button("Account එක මකන්න", role: .destructive) { confirmDelete = true }
                 }
@@ -182,7 +256,7 @@ struct AccountView: View {
             }
         }
         .navigationTitle("Account")
-        .task { await acc.refresh() }
+        .task { await acc.refresh(); await acc.loadBackupInfo() }
         .confirmationDialog("Account එක සහ ඒකේ data සම්පූර්ණයෙන්ම මකන්නද?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("මකන්න", role: .destructive) { Task { await acc.deleteAccount() } }
         }
