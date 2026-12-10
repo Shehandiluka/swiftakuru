@@ -5,7 +5,7 @@ import PhotosUI
 struct SwiftAkuruApp: App {
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup { RootView().overlay(SplashOverlay()) }
             .onChange(of: phase) { p in
                 // keep a copy of the settings in the Keychain so an update never resets them
                 if p != .active { SharedStore.shared.backupSettings(); SharedStore.shared.backupAIKeys() }
@@ -104,7 +104,7 @@ struct FeatureList: View {
         ("doc.on.clipboard", "Clipboard manager — copy කරපු දේවල් 40ක් දක්වා, pin කරන්න පුළුවන්"),
         ("face.smiling", "Emoji panel + වචනවලට ගැලපෙන emoji suggestions (adarei → ❤️)"),
         ("hand.draw", "Space bar එක ඇදලා cursor එක move කරන්න · long-press alternates"),
-        ("paintpalette", "Themes 9ක් + ඔයාගේම photo එක background එකට"),
+        ("paintpalette", "RGB / Neon ඇතුළු Themes 15ක් + ඔයාගේම photo එක background එකට"),
         ("text.badge.plus", "Text shortcuts (gm → Good morning! ☀️)"),
     ]
     var body: some View {
@@ -237,6 +237,7 @@ struct ThemeSwatch: View {
             }
             Text(t.name).font(.caption.bold()).foregroundStyle(Color(t.keyText))
         }
+        .overlay(alignment: .topTrailing) { if t.glow { Image(systemName: "sparkles").font(.caption).foregroundStyle(Color(t.accent)).padding(6) } }
         .padding(10)
         .background(LinearGradient(colors: (t.gradient ?? [t.background, t.background]).map { Color($0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
         .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -319,4 +320,38 @@ struct MoreView: View {
         }
     }
     private func save() { SharedStore.shared.shortcuts = Dictionary(shortcuts, uniquingKeysWith: { _, b in b }) }
+}
+
+// MARK: - Splash
+/// Logo inside a spinning RGB ring for a moment at launch, then fades away.
+struct SplashOverlay: View {
+    @State private var gone = false
+    @State private var spin = false
+    private static var shown = false
+    var body: some View {
+        if !gone && !Self.shown {
+            ZStack {
+                Color(red: 0.04, green: 0.035, blue: 0.063).ignoresSafeArea()
+                VStack(spacing: 22) {
+                    ZStack {
+                        Circle().stroke(AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .purple, .pink, .red], center: .center), lineWidth: 5)
+                            .frame(width: 128, height: 128).blur(radius: 6).opacity(0.6)
+                        Circle().stroke(AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .purple, .pink, .red], center: .center), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .frame(width: 128, height: 128)
+                        Image("Logo").resizable().scaledToFit().frame(width: 80, height: 80).clipShape(RoundedRectangle(cornerRadius: 18))
+                    }
+                    .rotationEffect(.degrees(spin ? 360 : 0))
+                    VStack(spacing: 6) {
+                        Text("Swift Akuru").font(.title.bold()).foregroundStyle(.white)
+                        Text("සිංහල ලියන අලුත්ම ක්‍රමය").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .transition(.opacity)
+            .onAppear {
+                withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { spin = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { Self.shown = true; withAnimation(.easeOut(duration: 0.35)) { gone = true } }
+            }
+        }
+    }
 }

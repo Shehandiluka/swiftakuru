@@ -51,7 +51,22 @@ final class KeyButton: UIControl {
         label.textColor = active ? .white : (special ? t.specialText : t.keyText)
         icon.tintColor = active ? .white : t.specialText
         hintLabel.textColor = t.hint
+        if t.glow {
+            let c = t.accent
+            bg.layer.borderWidth = 1.3
+            bg.layer.borderColor = c.withAlphaComponent(highlighted ? 1 : 0.85).cgColor
+            bg.layer.shadowColor = c.cgColor
+            bg.layer.shadowOpacity = highlighted ? 0.9 : 0.45
+            bg.layer.shadowRadius = highlighted ? 7 : 4
+            bg.layer.shadowOffset = .zero
+        } else {
+            bg.layer.borderWidth = 0
+            bg.layer.shadowOpacity = 1; bg.layer.shadowRadius = 0
+            bg.layer.shadowOffset = CGSize(width: 0, height: 1)
+        }
     }
+    /// RGB theme: recolour only the outline (called many times a second).
+    func setNeon(_ c: UIColor) { bg.layer.borderColor = c.cgColor; bg.layer.shadowColor = c.cgColor }
 
     /// Subtle press animation (skipped when Reduce Motion is on).
     func animatePress(_ down: Bool) {
@@ -71,7 +86,7 @@ final class KeyboardView: UIView {
     enum Event { case down, up, alt(KeyAlt), cursor(Int), cursorEnd }
     var onKey: ((KeySpec, Event) -> Void)?
     weak var overlay: UIView?
-    var theme = KBTheme.named("swift")
+    var theme = KBTheme.named("swift") { didSet { updateRGB() } }
     var rowHeight: CGFloat = 53
     private(set) var rows: [[KeyButton]] = []
     private var bubble: UILabel?
@@ -108,6 +123,32 @@ final class KeyboardView: UIView {
             return s
         }
         return b
+    }
+
+    // MARK: RGB rainbow outlines
+    private var rgbLink: CADisplayLink?
+    private let rgbBar = CAGradientLayer()
+    private func updateRGB() {
+        let on = theme.rgb && window != nil && !UIAccessibility.isReduceMotionEnabled
+        if on, rgbLink == nil {
+            let l = CADisplayLink(target: RGBProxy(self), selector: #selector(RGBProxy.tick))
+            l.preferredFramesPerSecond = 30
+            l.add(to: .main, forMode: .common); rgbLink = l
+        } else if !on { rgbLink?.invalidate(); rgbLink = nil }
+        rgbBar.isHidden = !theme.rgb
+        if theme.rgb, rgbBar.superlayer == nil { rgbBar.startPoint = CGPoint(x: 0, y: 0.5); rgbBar.endPoint = CGPoint(x: 1, y: 0.5); layer.addSublayer(rgbBar) }
+        if theme.rgb { rgbTick() }
+    }
+    override func didMoveToWindow() { super.didMoveToWindow(); updateRGB() }
+    fileprivate func rgbTick() {
+        let phase = CGFloat(Date().timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6)
+        let W = max(bounds.width, 1)
+        for b in rows.flatMap({ $0 }) where !b.isHidden && b.spec.kind != .ret {
+            let h = (phase + b.frame.midX / W * 0.83).truncatingRemainder(dividingBy: 1)
+            b.setNeon(UIColor(hue: h, saturation: 0.85, brightness: 1, alpha: 1))
+        }
+        rgbBar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 2.2)
+        rgbBar.colors = (0...6).map { i in UIColor(hue: (phase + CGFloat(i) / 6 * 0.83).truncatingRemainder(dividingBy: 1), saturation: 0.85, brightness: 1, alpha: 1).cgColor }
     }
 
     var nameGlowEnabled = true { didSet { if !nameGlowEnabled { stopNameGlow() } } }
@@ -477,4 +518,11 @@ extension KeyboardView {
         g.timer = t
         glow = g
     }
+}
+
+/// Keeps CADisplayLink from retaining the keyboard view.
+private final class RGBProxy: NSObject {
+    weak var v: KeyboardView?
+    init(_ v: KeyboardView) { self.v = v }
+    @objc func tick(_ l: CADisplayLink) { if let v { v.rgbTick() } else { l.invalidate() } }
 }
