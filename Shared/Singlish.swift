@@ -271,4 +271,67 @@ enum Singlish {
     }
 
     static func isSinhala(_ s: String) -> Bool { s.unicodeScalars.contains { $0.value >= 0x0D80 && $0.value <= 0x0DFF } }
+
+    // MARK: exact spelling class
+    private static let aspirated: [Unicode.Scalar: Unicode.Scalar] = ["ඛ": "ක", "ඝ": "ග", "ඡ": "ච", "ඣ": "ජ", "ඨ": "ට", "ඪ": "ඩ", "ථ": "ත", "ධ": "ද", "ඵ": "ප", "භ": "බ", "ෂ": "ශ"]
+    private static let vowelClass: [Unicode.Scalar: String] = [
+        "අ": "a", "ආ": "a", "ා": "a", "ඇ": "æ", "ඈ": "æ", "ැ": "æ", "ෑ": "æ", "ඉ": "i", "ඊ": "i", "ි": "i", "ී": "i",
+        "උ": "u", "ඌ": "u", "ු": "u", "ූ": "u", "එ": "e", "ඒ": "e", "ෙ": "e", "ේ": "e", "ඔ": "o", "ඕ": "o", "ො": "o", "ෝ": "o",
+        "ඓ": "ai", "ෛ": "ai", "ඖ": "au", "ෞ": "au", "ඍ": "රu", "ඎ": "රu", "ෘ": "රu", "ෲ": "රu",
+    ]
+    /// Same key only for vowel length, aspiration, ශ/ෂ or ෘ vs ්‍ර + ු. Dental ≠ retroflex (ද ≠ ඩ, ත ≠ ට, න ≠ ණ, ල ≠ ළ)
+    /// and අ-vowels ≠ ඇ-vowels, so "dA" (ඩැ) is never swapped for දෑ.
+    static func spellingKey(_ si: String) -> String {
+        var out = ""
+        let cps = Array(si.unicodeScalars)
+        for (i, cp) in cps.enumerated() {
+            if cp.value == 0x0DCA || cp.value == 0x200D { continue }
+            if let vc = vowelClass[cp] { out += vc; continue }
+            if (0x0D9A...0x0DC6).contains(cp.value) {
+                out.unicodeScalars.append(aspirated[cp] ?? cp)
+                let next = i + 1 < cps.count ? cps[i + 1] : nil
+                if next == nil || !((vowelClass[next!] != nil && next!.value >= 0x0DCF) || next!.value == 0x0DCA) { out += "a" }
+            } else { out.unicodeScalars.append(cp) }
+        }
+        return out
+    }
+
+    // MARK: Sinhala → Singlish (backspace keeps editing the word on screen)
+    private static func shortestKeys(_ m: [String: String]) -> [String: String] {
+        var inv: [String: String] = [:]
+        for (k, v) in m.sorted(by: { $0.key < $1.key }) where !v.isEmpty { if let cur = inv[v], cur.count <= k.count { continue }; inv[v] = k }
+        return inv
+    }
+    private static let consInv = shortestKeys(consonants)
+    private static let indInv = shortestKeys(vowels.mapValues { $0.0 })
+    private static let signInv = shortestKeys(vowels.mapValues { $0.1 })
+    private static let specInv = shortestKeys(specials)
+
+    /// A Singlish spelling that converts back to exactly `si`, or nil.
+    static func toRoman(_ si: String) -> String? {
+        var out = ""
+        let cps = Array(si.unicodeScalars).map { String($0) }
+        var i = 0
+        while i < cps.count {
+            if let cons = consInv[cps[i]] {
+                let next = i + 1 < cps.count ? cps[i + 1] : nil
+                if next == hal { out += cons; i += 2; if i < cps.count, cps[i] == zwj { i += 1 } }
+                else if let n = next, let sg = signInv[n] { out += cons + sg; i += 2 }
+                else { out += cons + "a"; i += 1 }
+                continue
+            }
+            guard let v = indInv[cps[i]] ?? specInv[cps[i]] else { return nil }
+            out += v; i += 1
+        }
+        return convert(out) == si ? out : nil
+    }
+
+    /// `si` without its last letter: a vowel sign alone, or a consonant together with its ්.
+    static func dropLastLetter(_ si: String) -> String {
+        var sc = Array(si.unicodeScalars)
+        guard let last = sc.popLast() else { return si }
+        if last.value == 0x0DCA, !sc.isEmpty { sc.removeLast() }
+        while let l = sc.last, l.value == 0x200D { sc.removeLast() }
+        var v = String.UnicodeScalarView(); v.append(contentsOf: sc); return String(v)
+    }
 }

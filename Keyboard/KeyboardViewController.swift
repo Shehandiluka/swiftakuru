@@ -555,7 +555,9 @@ final class KeyboardViewController: UIInputViewController {
             lastCommit = nil
             for _ in 0..<(lc.word.count + 1) { input.deleteBackward() }
             if lc.taught { WordStore.shared.untaught(lc.word, roman: lc.roman); suppressTaught = lc.roman }
-            composing = lc.roman
+            // the word stays exactly as it was on screen — only the space goes, and you keep editing that word
+            guard let r = Singlish.toRoman(lc.word) else { input.insertText(lc.word); refreshBar(); feedbackTick(); return }
+            composing = r
             composedShown = ""
             deleting = true
             updateComposition()
@@ -592,9 +594,16 @@ final class KeyboardViewController: UIInputViewController {
 
     private func deleteOnce() {
         if !composing.isEmpty {
+            // remove the last Sinhala letter you can see (not the last Latin key) so the rest of the word never changes
             deleting = true
-            composing.removeLast()
-            if composing.isEmpty { deleting = false; cancelComposition(); refreshBar() } else { updateComposition() }
+            let shown = live && !composedShown.isEmpty ? composedShown : Singlish.convert(composing)
+            let left = Singlish.dropLastLetter(shown)
+            if left.isEmpty { deleting = false; cancelComposition(); refreshBar(); return }
+            if let r = Singlish.toRoman(left) { composing = r; bestFor = nil; updateComposition() }
+            else {
+                if live { replaceTail(old: composedShown, with: left) } else { input.insertText(left) }
+                composing = ""; composedShown = ""; deleting = false; refreshBar()
+            }
             return
         }
         input.deleteBackward()
