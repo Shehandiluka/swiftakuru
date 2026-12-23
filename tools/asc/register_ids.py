@@ -8,6 +8,7 @@ APPS = [
     ("com.swiftlk.wealthflow", "WealthFlow", ["APP_GROUPS"]),
     ("com.swiftlk.wealthflow.widget", "WealthFlow Widget", ["APP_GROUPS"]),
     ("lk.swiftlabs.televault", "TeleVault", []),
+    ("com.swiftpaypos.app", "SwiftPayPOS", []),
 ]
 
 key = open(os.path.expanduser(f"~/private_keys/AuthKey_{os.environ['ASC_KEY_ID']}.p8")).read()

@@ -7,9 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: register, photowise, carrom, wealthflow, televault or all
+        description: register, photowise, carrom, wealthflow, televault, pos or all
         required: true
         default: all
+      tag:
+        description: "pos only: draft release tag holding SwiftPayPOS.xcarchive.zip"
+        required: false
+        default: ""
+        required: true
+        default: all
+permissions:
+  contents: write
 env:
   ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
   ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -168,3 +176,28 @@ jobs:
       - run: tools/asc/upload.sh "$PWD/app/apps/mobile/build/ios/archive/Runner.xcarchive"
       - if: always()
         run: rm -rf ~/private_keys
+
+  # SwiftPayPOS lives in a private repo: its own CI builds the unsigned archive, which is handed over as a
+  # DRAFT release (not public) here; this job signs + uploads it, then deletes the draft.
+  pos:
+    if: inputs.app == 'pos'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode + key
+        run: |
+          PICK=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $PICK"; sudo xcode-select -s "$PICK"; xcodebuild -version
+          mkdir -p ~/private_keys && printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+      - name: Fetch archive
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}" }
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SwiftPayPOS.xcarchive.zip -D "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && ditto -x -k SwiftPayPOS.xcarchive.zip . && ls
+      - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}" }
+        run: |
+          rm -rf ~/private_keys
+          gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
