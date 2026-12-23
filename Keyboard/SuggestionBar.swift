@@ -107,15 +107,18 @@ final class SuggestionBar: UIView {
         onPick?(items[b.tag])
     }
 
-    func showToolbar(clipboard: Bool, update: Bool = false, secret: Bool = false) {
+    /// Slim toolbar (like Android 2.x): logo · ✨ AI · 📋 · 🌐 · අ · ⋯ More · hide. Settings, GIF, Secret Chat and
+    /// Private mode live in the ⋯ panel.
+    func showToolbar(clipboard: Bool, update: Bool = false, secret: Bool = false, privateOn: Bool = false) {
         clear()
         items = []
         stack.distribution = .fillEqually
-        let tools: [(String, String?, String)] = [
-            ("logo", nil, ""), ("clipboard", clipboard ? "doc.on.clipboard.fill" : "doc.on.clipboard", ""), ("ai", "sparkles", ""),
+        var tools: [(String, String?, String)] = [
+            ("logo", nil, ""), ("ai", "sparkles", ""), ("clipboard", clipboard ? "doc.on.clipboard.fill" : "doc.on.clipboard", ""),
             ("translate", "character.bubble", ""),
-            ("sinhala", nil, "අ"), ("settings", update ? "arrow.down.circle.fill" : "gearshape", ""), ("hide", "keyboard.chevron.compact.down", ""),
-        ].flatMap { t -> [(String, String?, String)] in t.0 == "settings" && secret ? [("secret", "lock", ""), t] : [t] }
+            ("sinhala", nil, "අ"), ("more", update ? "arrow.down.circle.fill" : "ellipsis.circle", ""), ("hide", "keyboard.chevron.compact.down", ""),
+        ]
+        if privateOn { tools.insert(("private", "eye.slash.fill", ""), at: 1) }
         for (id, sym, text) in tools {
             let b = UIButton(type: .system)
             if id == "logo" {
@@ -129,8 +132,27 @@ final class SuggestionBar: UIView {
             } else if let s = sym { b.setImage(SuggestionBar.icon(s), for: .normal) } else {
                 b.setTitle(text, for: .normal); b.titleLabel?.font = .systemFont(ofSize: 19, weight: .medium)
             }
-            b.tintColor = (id == "settings" && update) ? UIColor.systemOrange : ((id == "ai" || (id == "translate" && ClipboardStore.shared.pending)) ? theme.accent : theme.specialText)
+            b.tintColor = ((id == "more" && update) || id == "private") ? UIColor.systemOrange : ((id == "ai" || (id == "translate" && ClipboardStore.shared.pending)) ? theme.accent : theme.specialText)
             b.setTitleColor(theme.specialText, for: .normal)
+            b.accessibilityIdentifier = id
+            b.accessibilityLabel = id
+            b.addTarget(self, action: #selector(tapTool(_:)), for: .touchUpInside)
+            stack.addArrangedSubview(b)
+        }
+    }
+
+    /// Text is selected: quick Cut / Copy / Paste / Select all / AI / Translate.
+    func showSelection(canPaste: Bool) {
+        clear()
+        items = []
+        stack.distribution = .fillEqually
+        var tools: [(String, String)] = [("sel.cut", "scissors"), ("sel.copy", "doc.on.doc")]
+        if canPaste { tools.append(("sel.paste", "doc.on.clipboard")) }
+        tools += [("ai", "sparkles"), ("translate", "character.bubble"), ("sel.done", "xmark")]
+        for (id, sym) in tools {
+            let b = UIButton(type: .system)
+            b.setImage(SuggestionBar.icon(sym), for: .normal)
+            b.tintColor = (id == "ai" || id == "translate") ? theme.accent : theme.specialText
             b.accessibilityIdentifier = id
             b.accessibilityLabel = id
             b.addTarget(self, action: #selector(tapTool(_:)), for: .touchUpInside)

@@ -1,5 +1,18 @@
 import UIKit
 
+/// Key look chosen in Settings → KEY STYLE (gap, letter size, shape, borders).
+enum KeyStyle {
+    static var gap = 1, font = 1, shape = 1, borders = false
+    static func reload() {
+        let st = SharedStore.shared
+        gap = st.level(SharedStore.K.keyGap); font = st.level(SharedStore.K.fontScale)
+        shape = st.level(SharedStore.K.keyShape); borders = st[bool: SharedStore.K.keyBorders]
+    }
+    static var inset: CGSize { [CGSize(width: 1.8, height: 3.8), CGSize(width: 3, height: 5.5), CGSize(width: 4.4, height: 7)][gap] }
+    static var fontScale: CGFloat { [0.88, 1, 1.12][font] }
+    static func radius(_ h: CGFloat) -> CGFloat { shape == 0 ? 3.5 : (shape == 2 ? h / 2 : 8) }
+}
+
 final class KeyButton: UIControl {
     var spec: KeySpec
     let label = UILabel()
@@ -21,7 +34,7 @@ final class KeyButton: UIControl {
         label.minimumScaleFactor = 0.5
         label.isUserInteractionEnabled = false
         hintLabel.textAlignment = .right
-        hintLabel.font = .systemFont(ofSize: 10, weight: .medium)
+        hintLabel.font = .systemFont(ofSize: 9.5, weight: .medium)
         hintLabel.isUserInteractionEnabled = false
         icon.contentMode = .center
         icon.isUserInteractionEnabled = false
@@ -34,11 +47,14 @@ final class KeyButton: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        bg.frame = bounds.insetBy(dx: 3, dy: 5.5)
+        let ins = KeyStyle.inset
+        bg.frame = bounds.insetBy(dx: ins.width, dy: ins.height)
+        let r = KeyStyle.radius(bg.bounds.height)
+        bg.layer.cornerRadius = r
         label.frame = bg.bounds.insetBy(dx: 2, dy: 0)
-        hintLabel.frame = CGRect(x: 0, y: 1, width: bg.bounds.width - 4, height: 12)
+        hintLabel.frame = CGRect(x: 0, y: 1, width: bg.bounds.width - max(4, r * 0.3), height: 12)
         icon.frame = bg.bounds
-        bg.layer.shadowPath = UIBezierPath(roundedRect: bg.bounds.offsetBy(dx: 0, dy: 1), cornerRadius: 8).cgPath
+        bg.layer.shadowPath = UIBezierPath(roundedRect: bg.bounds.offsetBy(dx: 0, dy: 1), cornerRadius: r).cgPath
     }
 
     func apply(theme t: KBTheme, highlighted: Bool = false, active: Bool = false) {
@@ -60,7 +76,8 @@ final class KeyButton: UIControl {
             bg.layer.shadowRadius = highlighted ? 7 : 4
             bg.layer.shadowOffset = .zero
         } else {
-            bg.layer.borderWidth = 0
+            bg.layer.borderWidth = KeyStyle.borders ? 1 : 0
+            bg.layer.borderColor = t.hint.withAlphaComponent(0.55).cgColor
             bg.layer.shadowOpacity = 1; bg.layer.shadowRadius = 0
             bg.layer.shadowOffset = CGSize(width: 0, height: 1)
         }
@@ -108,7 +125,7 @@ final class KeyboardView: UIView {
         var best: KeyButton?, bestD = CGFloat.infinity
         var second: KeyButton?, secondD = CGFloat.infinity
         for k in rows.flatMap({ $0 }) where !k.isHidden && k.isUserInteractionEnabled {
-            let r = k.frame.insetBy(dx: 3, dy: 5.5)               // the visible key face
+            let r = k.frame.insetBy(dx: KeyStyle.inset.width, dy: KeyStyle.inset.height)               // the visible key face
             let dx = max(r.minX - point.x, 0, point.x - r.maxX)
             let dy = max(r.minY - point.y, 0, point.y - r.maxY)
             let d = (dx * dx + dy * dy).squareRoot()
@@ -255,7 +272,7 @@ final class KeyboardView: UIView {
             case .char(let c):
                 b.label.text = s.label
                 let sinhala = Singlish.isSinhala(c)
-                b.label.font = .systemFont(ofSize: sinhala ? 21 : (c.count > 1 ? 18 : 23), weight: .regular)
+                b.label.font = .systemFont(ofSize: (sinhala ? 21 : (c.count > 1 ? 18 : 23)) * KeyStyle.fontScale, weight: .regular)
                 b.hintLabel.text = s.hint
             case .spacer: break
             }

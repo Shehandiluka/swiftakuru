@@ -12,7 +12,7 @@ final class ClipboardStore {
         lastChange = SharedStore.shared.defaults.integer(forKey: "clipLastChange")
         if let d = try? Data(contentsOf: url), let v = try? JSONDecoder().decode([Item].self, from: d) { items = v }
         let n = items.count
-        items.removeAll { !$0.pinned && $0.date < Date().addingTimeInterval(-3 * 86400) }
+        expire()
         if items.count != n { save() }
     }
 
@@ -28,6 +28,7 @@ final class ClipboardStore {
         let pb = UIPasteboard.general
         let changed = pb.changeCount != lastChange
         guard changed || (userInitiated && pending) else { return false }
+        if SharedStore.shared.privateMode { lastChange = pb.changeCount; pending = false; return false }   // private mode: nothing is kept
         let auto = SharedStore.shared[bool: SharedStore.K.clipAuto]
         guard userInitiated || auto else {
             let was = pending
@@ -72,10 +73,17 @@ final class ClipboardStore {
     /// pinned first, then newest
     var sorted: [Item] { items.filter { $0.pinned } + items.filter { !$0.pinned } }
 
-    private func trim() {
-        // unpinned items are forgotten after 3 days
-        let cutoff = Date().addingTimeInterval(-3 * 86400)
+    /// Unpinned items are forgotten after the chosen number of days (Settings → Clipboard; 0 = keep).
+    private func expire() {
+        let days = SharedStore.shared.clipDays
+        guard days > 0 else { return }
+        let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
         items.removeAll { !$0.pinned && $0.date < cutoff }
+    }
+    func clearAll() { items.removeAll(); save() }
+
+    private func trim() {
+        expire()
         let maxN = SharedStore.shared.clipboardMax
         var unpinned = 0
         items = items.filter { it in

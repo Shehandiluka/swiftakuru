@@ -669,7 +669,7 @@ final class AIPanel: UIView, ThemedPanel {
         theme = kb.theme
         super.init(frame: .zero)
         guard kb.hasFullAccess else { addFill(fullAccessMessage(theme)); return }
-        if SharedStore.shared.aiKey.isEmpty { buildNoKey(); return }
+        if SharedStore.shared.privateMode { addFill(infoLabel("🕶️ Private mode ON — AI off කරලා තියෙන්නේ.\n⋯ More → Private mode OFF කරන්න.", theme: theme)); return }
         build()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -738,7 +738,7 @@ final class AIPanel: UIView, ThemedPanel {
         buttons.axis = .horizontal
         buttons.spacing = 8
         buttons.distribution = .fillEqually
-        for (t, sel) in [("Replace", #selector(doReplace)), ("Insert", #selector(doInsert)), ("Copy", #selector(doCopy))] {
+        for (t, sel) in [("Replace", #selector(doReplace)), ("Insert", #selector(doInsert)), ("Copy", #selector(doCopy)), ("↻ ආයේ", #selector(doRetry))] {
             let b = pill(t, theme: theme, filled: t == "Replace", size: 14)
             b.addTarget(self, action: sel, for: .touchUpInside)
             buttons.addArrangedSubview(b)
@@ -746,8 +746,13 @@ final class AIPanel: UIView, ThemedPanel {
         buttons.isHidden = true
         spinner.color = theme.accent
         spinner.hidesWhenStopped = true
+        cancelBtn.setTitle("✕ Cancel", for: .normal)
+        cancelBtn.setTitleColor(theme.hint, for: .normal)
+        cancelBtn.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+        cancelBtn.isHidden = true
+        cancelBtn.addTarget(self, action: #selector(doCancel), for: .touchUpInside)
 
-        for v in [sourceSeg, actions, result, replyStack, buttons, spinner] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
+        for v in [sourceSeg, actions, result, replyStack, buttons, spinner, cancelBtn] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         NSLayoutConstraint.activate([
             sourceSeg.topAnchor.constraint(equalTo: topAnchor, constant: 2), sourceSeg.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8), sourceSeg.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8), sourceSeg.heightAnchor.constraint(equalToConstant: 28),
             actions.topAnchor.constraint(equalTo: sourceSeg.bottomAnchor, constant: 6), actions.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8), actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8), actions.heightAnchor.constraint(equalToConstant: 34),
@@ -758,6 +763,7 @@ final class AIPanel: UIView, ThemedPanel {
             replyStack.topAnchor.constraint(equalTo: result.topAnchor), replyStack.leadingAnchor.constraint(equalTo: result.leadingAnchor), replyStack.trailingAnchor.constraint(equalTo: result.trailingAnchor),
             buttons.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8), buttons.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8), buttons.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4), buttons.heightAnchor.constraint(equalToConstant: 34),
             spinner.centerXAnchor.constraint(equalTo: result.centerXAnchor), spinner.centerYAnchor.constraint(equalTo: result.centerYAnchor),
+            cancelBtn.centerXAnchor.constraint(equalTo: result.centerXAnchor), cancelBtn.topAnchor.constraint(equalTo: spinner.bottomAnchor, constant: 8),
         ])
         sourceChanged()
     }
@@ -778,8 +784,19 @@ final class AIPanel: UIView, ThemedPanel {
         result.textColor = theme.hint
     }
 
-    @objc private func runAction(_ b: UIButton) {
-        let action = AIClient.Action.allCases[b.tag]
+    private let cancelBtn = UIButton(type: .system)
+
+    @objc private func runAction(_ b: UIButton) { start(AIClient.Action.allCases[b.tag]) }
+    @objc private func doRetry() { if let a = lastAction { start(a) } }
+    @objc private func doCancel() {
+        task?.cancel(); task = nil
+        spinner.stopAnimating(); cancelBtn.isHidden = true
+        result.textColor = theme.hint
+        result.text = "Cancel කළා. ආයේ action එකක් ඔබන්න."
+        kb?.feedbackTick()
+    }
+
+    private func start(_ action: AIClient.Action) {
         guard !sourceText.isEmpty else { result.text = "Text එකක් නැහැ — මුලින්ම type කරන්න."; return }
         kb?.feedbackTick()
         lastAction = action
@@ -789,13 +806,17 @@ final class AIPanel: UIView, ThemedPanel {
         result.isHidden = false
         buttons.isHidden = true
         spinner.startAnimating()
+        cancelBtn.isHidden = false
         let text = sourceText
         task = Task { [weak self] in
             do {
                 let out = try await AIClient.run(action, text: text)
-                await MainActor.run { self?.show(out, action: action) }
+                if Task.isCancelled { return }
+                await MainActor.run { self?.cancelBtn.isHidden = true; self?.show(out, action: action) }
             } catch {
+                if Task.isCancelled { return }
                 await MainActor.run {
+                    self?.cancelBtn.isHidden = true
                     self?.spinner.stopAnimating()
                     self?.result.textColor = .systemRed
                     self?.result.text = error.localizedDescription
@@ -955,6 +976,12 @@ final class SettingsPanel: UIView, ThemedPanel {
         seg.addTarget(self, action: #selector(sizeChanged(_:)), for: .valueChanged)
         stack.addArrangedSubview(seg)
 
+        header("KEY STYLE")
+        levelSeg(["Gap: අඩු", "Normal", "වැඩි"], SharedStore.K.keyGap)
+        levelSeg(["අකුරු: කුඩා", "Normal", "ලොකු"], SharedStore.K.fontScale)
+        levelSeg(["▢ Square", "Round", "◯ Pill"], SharedStore.K.keyShape)
+        toggle("Key borders", SharedStore.K.keyBorders, rebuild: true)
+
         header("සිංහල LAYOUT")
         let lay = UISegmentedControl(items: ["Singlish (amma → අම්මා)", "Wijesekara"])
         lay.selectedSegmentIndex = store[bool: SharedStore.K.wijesekara] ? 1 : 0
@@ -971,6 +998,17 @@ final class SettingsPanel: UIView, ThemedPanel {
         toggle("ඊළඟ වචනය යෝජනා කරන්න (next word)", SharedStore.K.nextWord)
         toggle("Emoji suggestions", SharedStore.K.emojiSuggest)
         toggle("මම type කරන වචන ඉගෙනගන්න", SharedStore.K.learnWords)
+
+        header("PRIVACY")
+        toggle("🕶️ Private mode (ඉගෙනගන්නේ නැහැ, clipboard save නැහැ, AI/GIF off)", SharedStore.K.privateMode, rebuild: true)
+
+        header("CLIPBOARD")
+        let cd = UISegmentedControl(items: ["දවස 1", "දවස 3", "දවස 7", "මකන්න එපා"])
+        cd.selectedSegmentIndex = [1: 0, 3: 1, 7: 2, 0: 3][store.clipDays] ?? 1
+        cd.selectedSegmentTintColor = theme.accent
+        cd.setTitleTextAttributes([.foregroundColor: theme.keyText, .font: UIFont.systemFont(ofSize: 12)], for: .normal)
+        cd.addTarget(self, action: #selector(clipDaysChanged(_:)), for: .valueChanged)
+        stack.addArrangedSubview(cd)
 
         header("SOUND & VIBRATION")
         toggle("Key sound", SharedStore.K.sound)
@@ -996,6 +1034,25 @@ final class SettingsPanel: UIView, ThemedPanel {
         about.heightAnchor.constraint(equalToConstant: 30).isActive = true
         stack.addArrangedSubview(about)
     }
+
+    private func levelSeg(_ items: [String], _ key: String) {
+        let seg = UISegmentedControl(items: items)
+        seg.selectedSegmentIndex = store.level(key)
+        seg.accessibilityIdentifier = key
+        seg.selectedSegmentTintColor = theme.accent
+        seg.setTitleTextAttributes([.foregroundColor: theme.keyText, .font: UIFont.systemFont(ofSize: 12)], for: .normal)
+        seg.addTarget(self, action: #selector(levelChanged(_:)), for: .valueChanged)
+        seg.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        stack.addArrangedSubview(seg)
+        let gap = UIView(); gap.heightAnchor.constraint(equalToConstant: 6).isActive = true
+        stack.addArrangedSubview(gap)
+    }
+    @objc private func levelChanged(_ s: UISegmentedControl) {
+        guard let k = s.accessibilityIdentifier else { return }
+        store.setLevel(k, s.selectedSegmentIndex)
+        kb?.applySettings()
+    }
+    @objc private func clipDaysChanged(_ s: UISegmentedControl) { store.clipDays = [1, 3, 7, 0][s.selectedSegmentIndex] }
 
     @objc private func layoutChanged(_ s: UISegmentedControl) {
         store[bool: SharedStore.K.wijesekara] = s.selectedSegmentIndex == 1

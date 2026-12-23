@@ -37,7 +37,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
-            .background(Color.black)
+            .background(Color(.systemBackground))
             .navigationBarHidden(true)
             .task { await refreshAll() }
             .refreshable { await refreshAll() }
@@ -116,7 +116,7 @@ struct HomeView: View {
             Text(Season.icons[s.id] ?? "🎉").font(.system(size: 30))
             Text(s.greeting).font(.subheadline.weight(.semibold))
             Spacer()
-        }.padding(14).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }.padding(14).background(Color.primary.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     // MARK: setup (only while needed)
@@ -134,13 +134,13 @@ struct HomeView: View {
             }.buttonStyle(.plain)
             Text("ඔයා type කරන දේවල් අපි save කරන්නේවත් යවන්නේවත් නැහැ.").font(.caption).foregroundStyle(.secondary)
         }
-        .padding(16).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(16).background(Color.primary.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private func step(_ n: Int, _ t: String, done: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             ZStack {
-                Circle().fill(done ? Color.green : Color.white.opacity(0.12)).frame(width: 24, height: 24)
+                Circle().fill(done ? Color.green : Color.primary.opacity(0.12)).frame(width: 24, height: 24)
                 if done { Image(systemName: "checkmark").font(.caption.bold()) } else { Text("\(n)").font(.caption.bold()) }
             }
             Text(t).font(.subheadline).foregroundStyle(done ? .secondary : .primary).strikethrough(done)
@@ -152,7 +152,8 @@ struct HomeView: View {
         let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
         return LazyVGrid(columns: cols, spacing: 12) {
             tile("character.bubble.fill", "Translate & Reply", "ඕනම භාෂාවක්", [.purple, .blue]) { TranslateView(input: .none).navigationTitle("🌐 Translate & Reply") }
-            tile("sparkles", "Swift AI", "ලියන්න, හදන්න", [.pink, .purple]) { AISettingsView() }
+            tile("sparkles", "Swift AI", "Free · key ඕන නැහැ", [.pink, .purple]) { AISettingsView() }
+            tile("newspaper.fill", "Swift News", "අලුත්ම ප්‍රවෘත්ති", [.orange, .red]) { NewsView() }
             tile("paintpalette.fill", "Themes", "Keyboard පෙනුම", [.orange, .pink]) { ThemesView() }
             tile("brain.head.profile", "ඉගැන්නන්න", "\(stats.words) වචන දන්නවා", [.teal, .blue]) { MoreView() }
             tile("character.book.closed.fill", "Singlish guide", "amma → අම්ම", [.green, .teal]) { GuideView() }
@@ -173,7 +174,7 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-            .background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Color.primary.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }.buttonStyle(.plain)
     }
 
@@ -181,7 +182,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Type කරලා බලන්න").font(.headline)
             TextField("amma → අම්ම · kohomada → කොහොමද", text: $test, axis: .vertical)
-                .lineLimit(2...5).padding(12).background(Color.white.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
+                .lineLimit(2...5).padding(12).background(Color.primary.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
         }
     }
 
@@ -196,7 +197,7 @@ struct HomeView: View {
         VStack(spacing: 2) {
             Text(v).font(.title3.bold()).monospacedDigit()
             Text(l).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }.frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.white.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius: 16))
+        }.frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.primary.opacity(0.05)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func row(icon: String, title: String, sub: String) -> some View {
@@ -204,6 +205,6 @@ struct HomeView: View {
             Image(systemName: icon).frame(width: 32)
             VStack(alignment: .leading) { Text(title).font(.subheadline.bold()); Text(sub).font(.caption).foregroundStyle(.secondary) }
             Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
-        }.padding(14).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 16))
+        }.padding(14).background(Color.primary.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

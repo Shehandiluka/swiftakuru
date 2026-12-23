@@ -48,11 +48,17 @@ final class SharedStore {
         try? FileManager.default.createDirectory(at: containerURL, withIntermediateDirectories: true)
         if hasAppGroup { migrateLocalData() }
         defaults.register(defaults: [
-            K.layout: "singlish", K.theme: "graphite", K.sound: true, K.haptics: true, K.autoCap: true, K.autocorrect: true,
+            K.layout: "singlish", K.theme: "swift", K.sound: true, K.haptics: true, K.autoCap: true, K.autocorrect: true,
             K.doubleSpace: true, K.livePreview: true, K.keyHints: true, K.numberRow: false, K.aiProvider: "gemini",
             K.aiModelGemini: "gemini-2.5-flash", K.aiModelOpenAI: "gpt-4.1-mini", K.clipboardMax: 40, K.keyHeight: 50.0,
             K.emojiSuggest: true, K.learnWords: true, K.clipAuto: false, K.nameGlow: true, K.smartTouch: true, K.seasonFx: true, K.wijesekara: false, K.nextWord: true, K.backupAuto: true,
+            K.privateMode: false, K.keyGap: 1, K.fontScale: 1, K.keyShape: 1, K.keyBorders: false, K.clipDays: 3,
         ])
+        // 2.1: the Swift Blue look is the default; people on the old default move over once
+        if !defaults.bool(forKey: "themeV2") {
+            if defaults.string(forKey: K.theme) == "graphite" { defaults.set("swift", forKey: K.theme) }
+            defaults.set(true, forKey: "themeV2")
+        }
         restoreAIKeys()
         restoreSettings()
     }
@@ -85,6 +91,8 @@ final class SharedStore {
         static let aiProvider = "aiProvider", aiKeyGemini = "aiKeyGemini", aiKeyOpenAI = "aiKeyOpenAI", aiModelGemini = "aiModelGemini", aiModelOpenAI = "aiModelOpenAI"
         static let clipboardMax = "clipboardMax", keyHeight = "keyHeight", shortcuts = "shortcuts", emojiSuggest = "emojiSuggest", learnWords = "learnWords"
         static let recentEmoji = "recentEmoji", customBg = "customBg", clipAuto = "clipAuto", nameGlow = "nameGlow", smartTouch = "smartTouch", seasonFx = "seasonFx", wijesekara = "wijesekara", nextWord = "nextWord", backupAuto = "backupAuto", skinTone = "skinTone"
+        static let privateMode = "privateMode", keyGap = "keyGap", fontScale = "fontScale", keyShape = "keyShape", keyBorders = "keyBorders", clipDays = "clipDays"
+        static let gifRecent = "gifRecent", gifFavorites = "gifFavorites"
     }
 
     subscript(bool key: String) -> Bool {
@@ -103,6 +111,13 @@ final class SharedStore {
     var themeId: String { get { self[string: K.theme] } set { self[string: K.theme] = newValue } }
     var keyHeight: Double { get { defaults.double(forKey: K.keyHeight) } set { defaults.set(newValue, forKey: K.keyHeight); settingChanged(K.keyHeight) } }
     var clipboardMax: Int { max(5, defaults.integer(forKey: K.clipboardMax)) }
+    /// Private mode: nothing is learned or saved, online tools (AI, translate, GIF) are off.
+    var privateMode: Bool { get { self[bool: K.privateMode] } set { self[bool: K.privateMode] = newValue } }
+    /// 0 / 1 / 2 steps for key spacing, letter size and key shape.
+    func level(_ key: String) -> Int { min(2, max(0, defaults.integer(forKey: key))) }
+    func setLevel(_ key: String, _ v: Int) { defaults.set(min(2, max(0, v)), forKey: key); settingChanged(key) }
+    /// Days unpinned clipboard items are kept (0 = until deleted).
+    var clipDays: Int { get { defaults.integer(forKey: K.clipDays) } set { defaults.set(newValue, forKey: K.clipDays); settingChanged(K.clipDays) } }
 
     /// text shortcuts: "@@" → "me@mail.com"
     var shortcuts: [String: String] {
@@ -155,7 +170,8 @@ final class SharedStore {
     /// Every keyboard setting that should survive an update (AI keys are kept separately above).
     static let settingKeys = [K.layout, K.theme, K.sound, K.haptics, K.autoCap, K.autocorrect, K.doubleSpace, K.livePreview, K.keyHints,
                               K.numberRow, K.aiProvider, K.aiModelGemini, K.aiModelOpenAI, K.clipboardMax, K.keyHeight, K.shortcuts,
-                              K.emojiSuggest, K.learnWords, K.clipAuto, K.nameGlow, K.smartTouch, K.seasonFx, K.wijesekara, K.nextWord, K.backupAuto]
+                              K.emojiSuggest, K.learnWords, K.clipAuto, K.nameGlow, K.smartTouch, K.seasonFx, K.wijesekara, K.nextWord, K.backupAuto,
+                              K.privateMode, K.keyGap, K.fontScale, K.keyShape, K.keyBorders, K.clipDays]
     private static let settingsAccount = "settings.v1"
     private static let settingsMarker = "settingsRestoreChecked"
 

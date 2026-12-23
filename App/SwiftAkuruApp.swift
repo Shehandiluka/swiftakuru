@@ -14,18 +14,21 @@ struct SwiftAkuruApp: App {
 }
 
 struct RootView: View {
+    @AppStorage("appearance", store: SharedStore.shared.defaults) var appearance = 0
     var body: some View {
         TabView {
-            HomeView().tabItem { Label("Keyboard", systemImage: "keyboard") }
-            ChatsTab().tabItem { Label("Chats", systemImage: "bubble.left.and.bubble.right") }
-            SecretTab().tabItem { Label("Secret", systemImage: "lock") }
-            SearchTab().tabItem { Label("Search", systemImage: "magnifyingglass") }
-            SettingsTab().tabItem { Label("Settings", systemImage: "gearshape") }
+            HomeView().tabItem { Label("Home", systemImage: "house.fill") }
+            StudioTab().tabItem { Label("Studio", systemImage: "paintpalette.fill") }
+            SmartTab().tabItem { Label("Smart", systemImage: "sparkles") }
+            PrivacyTab().tabItem { Label("Privacy", systemImage: "hand.raised.fill") }
+            AccountTab().tabItem { Label("Account", systemImage: "person.crop.circle.fill") }
         }
-        .tint(swiftPurple)
-        .preferredColorScheme(.dark)
+        .tint(swiftBlue)
+        .preferredColorScheme(appearance == 1 ? .dark : (appearance == 2 ? .light : nil))
     }
 }
+
+let swiftBlue = Color(red: 0.23, green: 0.42, blue: 1.0)
 
 /// "New version" card. Installed through SideStore/AltStore → one tap. Otherwise (3uTools, Sideloadly…) →
 /// download the .ipa, plus a guide to move to SideStore once so future updates need no laptop.
@@ -157,6 +160,9 @@ struct AISettingsView: View {
         Group {
             Form {
                 Section {
+                    Label("Swift AI දැන් free — API key එකක් ඕන නැහැ. Keyboard එකේ ✨ ඔබලා පාවිච්චි කරන්න.", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                }
+                Section {
                     Picker("Provider", selection: $provider) { Text("Google Gemini (free)").tag("gemini"); Text("OpenAI").tag("openai") }
                     if provider == "gemini" {
                         SecureField("Gemini API key", text: $gemini)
@@ -166,8 +172,8 @@ struct AISettingsView: View {
                         SecureField("OpenAI API key (sk-…)", text: $openai)
                         TextField("Model", text: $oModel).autocorrectionDisabled().textInputAutocapitalization(.never)
                     }
-                } footer: {
-                    Text(SharedStore.shared.hasAppGroup ? "Key එක keyboard එකටත් share වෙනවා." : "මේ install එකේ app ↔ keyboard share වෙන්නේ නැහැ (free Apple ID). Key එක copy කරලා keyboard එකේ ✨ AI → ‘Paste API key’ ඔබන්න.")
+                } header: { Text("ඔයාගේම key එක (optional)") } footer: {
+                    Text(SharedStore.shared.hasAppGroup ? "අපේ server එකට බැරි වුණොත් විතරක් මේ key එක පාවිච්චි වෙනවා." : "මේ install එකේ app ↔ keyboard share වෙන්නේ නැහැ (free Apple ID). Key එක copy කරලා keyboard එකේ ✨ AI → ‘Paste API key’ ඔබන්න.")
                 }
                 Section {
                     Button(testing ? "Testing…" : "AI test කරන්න") {
@@ -183,7 +189,7 @@ struct AISettingsView: View {
                     }
                 }
                 Section("AI actions keyboard එකේ") {
-                    Text("🇬🇧 English · 🇱🇰 සිංහල · தமிழ் translate · ✓ Grammar fix · 👔 Formal · 😊 Friendly · ✂️ Shorter · 💬 Reply ideas · ✨ Ask AI · 🎉 + Emoji").font(.subheadline)
+                    Text("🇬🇧 English · 🇱🇰 සිංහල · தமிழ் translate · ✓ Grammar fix · 🔄 Rewrite · 👔 Formal · 😊 Friendly · ✂️ Shorter · 💬 Reply ideas · ✨ Ask AI · 🎉 + Emoji").font(.subheadline)
                 }
             }.navigationTitle("Swift AI")
             .onChange(of: gemini) { _ in SharedStore.shared.backupAIKeys() }

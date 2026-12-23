@@ -5,11 +5,11 @@ import UniformTypeIdentifiers
 /// GIFs (Tenor, safe search, through our server) and Sinhala text stickers drawn right on the phone.
 /// iPhone keyboards can't drop a picture into the chat themselves, so a tap copies it — then paste (as Gboard does).
 final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
-    enum Mode: Int { case gif = 0, stickers = 1 }
+    enum Mode: Int { case gif = 0, stickers = 1, recent = 2 }
     weak var kb: KeyboardViewController?
     private var theme: KBTheme
     private var mode: Mode
-    private let seg = UISegmentedControl(items: ["GIF", "සිංහල Stickers"])
+    private let seg = UISegmentedControl(items: ["GIF", "Stickers", "★ Recent"])
     private let searchBar = UIButton(type: .custom)
     private let layout = UICollectionViewFlowLayout()
     private var grid: UICollectionView!
@@ -24,7 +24,26 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
     private var task: URLSessionDataTask?
     private var lastWidth: CGFloat = 0
 
-    struct GifItem { let id: String; let preview: URL; let gif: URL; let w: CGFloat; let h: CGFloat }
+    struct GifItem: Codable, Equatable { let id: String; let preview: URL; let gif: URL; let w: CGFloat; let h: CGFloat }
+
+    // MARK: recent & favourite GIFs (kept on the phone; long-press a GIF to ★ it)
+    static func loadList(_ key: String) -> [GifItem] {
+        guard let d = SharedStore.shared.defaults.data(forKey: key), let v = try? JSONDecoder().decode([GifItem].self, from: d) else { return [] }
+        return v
+    }
+    static func saveList(_ key: String, _ v: [GifItem]) {
+        if let d = try? JSONEncoder().encode(v) { SharedStore.shared.defaults.set(d, forKey: key) }
+    }
+    static func addRecent(_ g: GifItem) {
+        var r = loadList(SharedStore.K.gifRecent).filter { $0.id != g.id }
+        r.insert(g, at: 0)
+        saveList(SharedStore.K.gifRecent, Array(r.prefix(30)))
+    }
+    static func toggleFavorite(_ g: GifItem) -> Bool {
+        var f = loadList(SharedStore.K.gifFavorites)
+        if f.contains(where: { $0.id == g.id }) { f.removeAll { $0.id == g.id }; saveList(SharedStore.K.gifFavorites, f); return false }
+        f.insert(g, at: 0); saveList(SharedStore.K.gifFavorites, Array(f.prefix(60))); return true
+    }
 
     init(kb: KeyboardViewController, mode: Mode = .gif) {
         self.kb = kb
@@ -76,7 +95,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
         NSLayoutConstraint.activate([
             seg.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             seg.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            seg.widthAnchor.constraint(equalToConstant: 190),
+            seg.widthAnchor.constraint(equalToConstant: 220),
             seg.heightAnchor.constraint(equalToConstant: 32),
             searchBar.centerYAnchor.constraint(equalTo: seg.centerYAnchor),
             searchBar.leadingAnchor.constraint(equalTo: seg.trailingAnchor, constant: 8),
@@ -92,10 +111,21 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
             mini.leadingAnchor.constraint(equalTo: leadingAnchor), mini.trailingAnchor.constraint(equalTo: trailingAnchor),
             mini.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+        let lp = UILongPressGestureRecognizer(target: self, action: #selector(longPress(_:)))
+        lp.minimumPressDuration = 0.45
+        grid.addGestureRecognizer(lp)
         applyColors()
         reload()
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    @objc private func longPress(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, mode != .stickers, let ip = grid.indexPathForItem(at: g.location(in: grid)), ip.item < gifs.count else { return }
+        kb?.feedbackTick()
+        let on = GifPanel.toggleFavorite(gifs[ip.item])
+        kb?.flash(on ? "★ Favorite එකට දැම්මා" : "Favorite එකෙන් අයින් කළා")
+        if mode == .recent { reload() }
+    }
 
     func applyTheme(_ t: KBTheme) { theme = t; applyColors(); grid.reloadData() }
 
@@ -104,7 +134,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
         searchBar.backgroundColor = fieldBg
         searchBar.tintColor = theme.hint
         searchBar.setTitleColor(query.isEmpty ? theme.hint : theme.keyText, for: .normal)
-        searchBar.setTitle("  " + (query.isEmpty ? (mode == .gif ? "Search GIFs" : "Search stickers") : query), for: .normal)
+        searchBar.setTitle("  " + (query.isEmpty ? (mode == .stickers ? "Search stickers" : "Search GIFs") : query), for: .normal)
         seg.selectedSegmentTintColor = theme.accent
         seg.setTitleTextAttributes([.foregroundColor: theme.specialText, .font: UIFont.systemFont(ofSize: 13, weight: .medium)], for: .normal)
         seg.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 13, weight: .semibold)], for: .selected)
@@ -156,6 +186,18 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
             return
         }
         guard kb?.hasFullAccess == true else { gifs = []; grid.reloadData(); status.text = "GIF වලට \"Allow Full Access\" ON කරන්න ඕන."; return }
+        if mode == .recent {
+            let fav = GifPanel.loadList(SharedStore.K.gifFavorites)
+            let rec = GifPanel.loadList(SharedStore.K.gifRecent).filter { r in !fav.contains { $0.id == r.id } }
+            let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+            gifs = fav + rec
+            nextPos = ""
+            if !q.isEmpty { mode = .gif; seg.selectedSegmentIndex = 0; applyColors(); reload(); return }
+            status.text = gifs.isEmpty ? "තවම GIF එකක් පාවිච්චි කරලා නැහැ.\nGIF එකක් ඔබාගෙන ඉඳලා ★ කරන්නත් පුළුවන්." : nil
+            grid.reloadData()
+            grid.setContentOffset(.zero, animated: false)
+            return
+        }
         gifs = []; nextPos = ""
         grid.reloadData()
         load(more: false)
@@ -201,7 +243,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
     }
 
     // MARK: grid
-    func collectionView(_ cv: UICollectionView, numberOfItemsInSection section: Int) -> Int { mode == .gif ? gifs.count : stickers.count }
+    func collectionView(_ cv: UICollectionView, numberOfItemsInSection section: Int) -> Int { mode == .stickers ? stickers.count : gifs.count }
     func collectionView(_ cv: UICollectionView, layout l: UICollectionViewLayout, sizeForItemAt ip: IndexPath) -> CGSize {
         let w = cv.bounds.width - 12
         if mode == .stickers { let s = floor((w - 8) / 3); return CGSize(width: s, height: s) }
@@ -233,6 +275,7 @@ final class GifPanel: UIView, ThemedPanel, UICollectionViewDataSource, UICollect
             return
         }
         let item = gifs[ip.item]
+        GifPanel.addRecent(item)
         kb?.flash("GIF එක ගන්නවා…")
         URLSession.shared.dataTask(with: item.gif) { [weak self] data, _, _ in
             DispatchQueue.main.async {

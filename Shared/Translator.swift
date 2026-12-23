@@ -110,7 +110,7 @@ enum Translator {
         return v
     }
 
-    private static func call(_ path: String, _ body: [String: Any], timeout: TimeInterval = 25) async throws -> [String: Any] {
+    static func call(_ path: String, _ body: [String: Any], timeout: TimeInterval = 25) async throws -> [String: Any] {
         var req = URLRequest(url: server.appendingPathComponent(path))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")

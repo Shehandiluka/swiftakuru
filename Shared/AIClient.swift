@@ -7,20 +7,21 @@ enum AIClient {
         var errorDescription: String? {
             switch self {
             case .noKey: return "AI key එකක් නැහැ. Settings → AI වල Gemini key එක දාන්න."
-            case .http(let c, let m): return "AI error \(c): \(m)"
+            case .http(let c, let m): return c == 0 || c == 429 ? m : "AI error \(c): \(m)"
             case .empty: return "AI එකෙන් උත්තරයක් ආවේ නැහැ."
             }
         }
     }
 
     enum Action: String, CaseIterable {
-        case toEnglish, toSinhala, fix, formal, friendly, shorter, reply, ask, emoji, toTamil
+        case toEnglish, toSinhala, fix, rewrite, formal, friendly, shorter, reply, ask, emoji, toTamil
         var title: String {
             switch self {
             case .toEnglish: return "🇬🇧 English"
             case .toSinhala: return "🇱🇰 සිංහල"
             case .toTamil: return "தமிழ்"
             case .fix: return "✓ Grammar fix"
+            case .rewrite: return "🔄 Rewrite"
             case .formal: return "👔 Formal"
             case .friendly: return "😊 Friendly"
             case .shorter: return "✂️ Shorter"
@@ -36,6 +37,7 @@ enum AIClient {
             case .toSinhala: return "Translate this into natural, everyday Sinhala written in Sinhala Unicode script. \(rule)\n\n\(text)"
             case .toTamil: return "Translate this into natural Tamil in Tamil script. \(rule)\n\n\(text)"
             case .fix: return "Fix the spelling and grammar of this text, keep its language (Sinhala stays Sinhala, English stays English) and meaning. \(rule)\n\n\(text)"
+            case .rewrite: return "Rewrite this text in different, clearer words, same language and meaning. \(rule)\n\n\(text)"
             case .formal: return "Rewrite this text in a polite, professional tone, same language. \(rule)\n\n\(text)"
             case .friendly: return "Rewrite this text in a warm, friendly, casual tone, same language. \(rule)\n\n\(text)"
             case .shorter: return "Make this text shorter and clearer, same language. \(rule)\n\n\(text)"
@@ -46,8 +48,26 @@ enum AIClient {
         }
     }
 
+    /// Swift AI runs on our server (no key needed). Your own key is used only if the server can't help.
     static func run(_ action: Action, text: String) async throws -> String {
-        try await complete(action.prompt(text))
+        do {
+            let j = try await Translator.call("v1/app/ai", ["action": action.rawValue, "text": text], timeout: 40)
+            let out = (j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !out.isEmpty else { throw AIError.empty }
+            return out
+        } catch {
+            if error is CancellationError { throw error }
+            let own = !SharedStore.shared.aiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if own, (error as? Translator.ServerError)?.code != "daily_limit" { return try await complete(action.prompt(text)) }
+            if let e = error as? Translator.ServerError {
+                switch e.code {
+                case "daily_limit": throw AIError.http(429, "අද දවසේ AI සීමාව ඉවරයි. හෙට ආයේ පුළුවන්.")
+                case "offline": throw AIError.http(0, "Internet නැහැ. Connection එක බලලා ආයේ try කරන්න.")
+                default: throw AIError.http(0, "AI දැන් වැඩ කරන්නේ නැහැ (\(e.code)). ටිකකින් ආයේ try කරන්න.")
+                }
+            }
+            throw error
+        }
     }
 
     static func complete(_ prompt: String) async throws -> String {

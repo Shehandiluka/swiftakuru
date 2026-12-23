@@ -227,6 +227,8 @@ final class KeyboardViewController: UIInputViewController {
         if theme.id == "photo", let img = UIImage(contentsOfFile: store.customBackgroundURL.path) {
             bgImage.image = img; bgImage.isHidden = false
         } else { bgImage.image = nil; bgImage.isHidden = true }
+        KeyStyle.reload()
+        updatePrivacy()
         keys.theme = theme
         keys.nameGlowEnabled = true   // always on (not a user setting)
         bar.theme = theme
@@ -661,6 +663,13 @@ final class KeyboardViewController: UIInputViewController {
             bar.showSuggestions(list, primary: primary)
             return
         }
+        // text is selected → Cut / Copy / Paste / AI / Translate
+        let selNow = textDocumentProxy.selectedText ?? ""
+        if selNow.isEmpty { dismissedSelection = nil }
+        if let sel = textDocumentProxy.selectedText, !sel.isEmpty, draft == nil, sel != dismissedSelection {
+            bar.showSelection(canPaste: hasFullAccess && UIPasteboard.general.hasStrings)
+            return
+        }
         if !singlish, page == .letters {
             let w = currentWord()
             if wijesekara, !w.isEmpty, Singlish.isSinhala(w), !WordStore.paused {
@@ -692,7 +701,7 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         bar.showToolbar(clipboard: hasFullAccess && (!ClipboardStore.shared.items.isEmpty || ClipboardStore.shared.pending), update: pendingUpdate != nil,
-                        secret: hasFullAccess && ChatService.signedInHint && draft == nil)
+                        secret: false, privateOn: store.privateMode)
     }
 
     private func pickSuggestion(_ s: String) {
@@ -782,7 +791,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         return false
     }
-    private func updatePrivacy() { WordStore.paused = sensitiveField }
+    private func updatePrivacy() { WordStore.paused = sensitiveField || store.privateMode }
 
     /// `textDocumentProxy.documentIdentifier` is declared non-optional, but iOS sometimes has no document yet
     /// (keyboard just loading, field not attached). Reading it directly then crashed the keyboard → blank keyboard.
@@ -812,9 +821,34 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     // MARK: toolbar & panels
-    private func tool(_ t: String) {
+    /// the selection the user closed the selection bar for (so the normal bar comes back)
+    private var dismissedSelection: String?
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        if composing.isEmpty, panel == nil { refreshBar() }
+    }
+
+    func tool(_ t: String) {
         feedbackTick()
+        let offline = ["translate", "gif"]
+        if store.privateMode, offline.contains(t) { flash("🕶️ Private mode ON — ⋯ වලින් OFF කරන්න"); return }
         switch t {
+        case "more": showPanel(MorePanel(kb: self))
+        case "private": showPanel(MorePanel(kb: self))
+        case "gif": showPanel(GifPanel(kb: self, mode: .gif))
+        case "sel.cut", "sel.copy":
+            guard let sel = textDocumentProxy.selectedText, !sel.isEmpty else { refreshBar(); return }
+            guard hasFullAccess else { flash("Copy කරන්න \"Allow Full Access\" ඕන"); return }
+            UIPasteboard.general.string = sel
+            if t == "sel.cut" { input.deleteBackward() }
+            flash(t == "sel.cut" ? "✓ Cut" : "✓ Copied")
+        case "sel.paste":
+            if let s = UIPasteboard.general.string, !s.isEmpty { input.insertText(s) }
+            refreshBar()
+        case "sel.done":
+            dismissedSelection = textDocumentProxy.selectedText
+            refreshBar()
         case "emoji": showPanel(EmojiPanel(kb: self))
         case "logo": flash("Swift Akuru app එකට යන්න logo එක ඔබාගෙන ඉන්න")
         case "logo.long": openContainingApp()
@@ -853,6 +887,7 @@ final class KeyboardViewController: UIInputViewController {
         case is TranslatePanel: return "🌐 Translate & Reply"
         case is SettingsPanel: return "Settings"
         case is SecretChatPanel: return "🔒 Secret Chat"
+        case is MorePanel: return "⋯ More"
         default: return ""
         }
     }
@@ -913,6 +948,7 @@ final class KeyboardViewController: UIInputViewController {
         // (maa → මඅ). Just mark it; the real check happens on the next key press, with the app's text up to date.
         if !composing.isEmpty, live, !composedShown.isEmpty { compositionSuspect = true }
         if hasFullAccess, ClipboardStore.shared.capture() { if composing.isEmpty { refreshBar() } }
+        else if composing.isEmpty, panel == nil, !(textDocumentProxy.selectedText ?? "").isEmpty || dismissedSelection != nil { refreshBar() }
         updateAutoCap()
     }
 
