@@ -23,9 +23,6 @@ jobs:
           echo "$RT / $DT"
           UDID=$(xcrun simctl create shots "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          # our keyboard first, so the try-it field shows it
-          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleKeyboards -array "store.swiftpaypos.swiftakuru.keyboard" "en_US@sw=QWERTY;hw=Automatic"
-          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardsCurrentAndNext -array "store.swiftpaypos.swiftakuru.keyboard" "en_US@sw=QWERTY;hw=Automatic"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
       - name: Build for the simulator
         run: |
@@ -36,19 +33,33 @@ jobs:
           codesign -f -s - --entitlements Keyboard/SwiftAkuruKeyboard.entitlements "$APP/PlugIns/SwiftAkuruKeyboard.appex"
           codesign -f -s - --entitlements App/SwiftAkuru.entitlements "$APP"
           xcrun simctl install "$UDID" "$APP"
+          # make Swift Akuru the active keyboard (after install, then reboot so the keyboard daemon reads it)
+          KB=store.swiftpaypos.swiftakuru.keyboard
+          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleKeyboards -array "$KB" "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleKeyboardsExpanded -int 1
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardsCurrentAndNext -array "$KB" "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardLastUsed -string "$KB"
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardDidShowProductivityTutorial -bool true
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.ContinuousPath CPHasShownIntroduction -bool true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardContinuousPathEnabled -bool false
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          sleep 10
       - name: Screenshots
         run: |
           mkdir -p shots
           B=store.swiftpaypos.swiftakuru
           shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 9; }
           shot -shotTab 0;                    xcrun simctl io "$UDID" screenshot shots/01-home.png
-          shot -shotTab 0 -shotType "mama oyata adarei"; sleep 3; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
+          shot -shotTab 0 -shotType "mama oyata adarei"; sleep 6; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
           shot -shotTab 1;                    xcrun simctl io "$UDID" screenshot shots/03-studio.png
           shot -shotTab 2;                    xcrun simctl io "$UDID" screenshot shots/04-smart.png
           shot -shotTab 3;                    xcrun simctl io "$UDID" screenshot shots/05-privacy.png
           shot -shotTab 4;                    xcrun simctl io "$UDID" screenshot shots/06-account.png
           xcrun simctl ui "$UDID" appearance dark
-          shot -shotTab 0 -shotType "kohomada";   sleep 3; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
+          shot -shotTab 0 -shotType "kohomada";   sleep 6; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
           ls -la shots; sips -g pixelWidth -g pixelHeight shots/01-home.png
       - name: Save to the screenshots branch
         run: |
