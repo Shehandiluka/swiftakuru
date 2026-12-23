@@ -14,8 +14,6 @@ on:
         description: "pos only: draft release tag holding SwiftPayPOS.xcarchive.zip"
         required: false
         default: ""
-        required: true
-        default: all
 permissions:
   contents: write
 env:
