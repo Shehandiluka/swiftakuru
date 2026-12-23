@@ -78,13 +78,13 @@ else:
 print("  review contact + notes", s)
 
 # ---------------------------------------------------------------- screenshots (6.9" iPhone)
-shots = opt("--shots")
+shots = opt("--shots"); SHOT_TYPE = opt("--shots-type") or "APP_IPHONE_67"
 if shots and vl:
-    step("Screenshots")
+    step("Screenshots " + SHOT_TYPE)
     _, j = api("GET", f"/v1/appStoreVersionLocalizations/{vl['id']}/appScreenshotSets")
-    sset = next((x for x in j["data"] if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
+    sset = next((x for x in j["data"] if x["attributes"]["screenshotDisplayType"] == SHOT_TYPE), None)
     if not sset:
-        _, r = api("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+        _, r = api("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": SHOT_TYPE},
                    "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": vl["id"]}}}}})
         sset = r["data"]
     _, j = api("GET", f"/v1/appScreenshotSets/{sset['id']}/appScreenshots")
