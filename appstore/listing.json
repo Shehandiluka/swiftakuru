@@ -1,0 +1,22 @@
+{
+  "appId": "6850861061",
+  "version": "2.1.5",
+  "locale": "en-US",
+  "subtitle": "Singlish to Sinhala Keyboard",
+  "privacyPolicyUrl": "https://akuru.swiftlabslk.com/privacy",
+  "supportUrl": "https://akuru.swiftlabslk.com/",
+  "marketingUrl": "https://swiftlabslk.com",
+  "primaryCategory": "UTILITIES",
+  "secondaryCategory": "PRODUCTIVITY",
+  "copyright": "2026 Swift Labs",
+  "keywords": "sinhala,singlish,keyboard,wijesekara,unicode,sri lanka,lanka,translate,tamil,typing,font,ai",
+  "promotionalText": "Type Sinhala the easy way: write in Singlish and it turns into Sinhala as you type. Free Swift AI, Translate & Reply, beautiful themes and a Private mode.",
+  "description": "Swift Akuru is a fast, beautiful Sinhala keyboard for iPhone. Type in Singlish (Sinhala in English letters) and it becomes Sinhala as you type — \"amma\" becomes අම්මා, \"kohomada\" becomes කොහොමද.\n\nTYPE SINHALA YOUR WAY\n• Singlish → Sinhala as you type, with smart word suggestions\n• Wijesekara layout for people who learned Sinhala typing\n• English typing with autocorrect and next-word suggestions\n• Sinhala letters shown on the keys, and the aspirated letters when you press Shift\n• The keyboard learns the words you use — on your phone only\n\nSWIFT AI — FREE\n• Fix grammar, rewrite, make it formal, friendly or shorter\n• Reply ideas for the message you received\n• Ask AI anything, right from the keyboard\n• No API key and no sign-up needed\n\nTRANSLATE & REPLY\n• Translate Sinhala, English and Tamil in the keyboard\n• Read a message in your language and reply in theirs\n\nMAKE IT YOURS\n• Themes, including Swift Blue, dark and photo backgrounds\n• Key size, key gap, letter size, key shape and borders\n• Emoji, GIFs and Sinhala stickers; favourite GIFs with a long press\n• Clipboard history with pins and auto-delete\n\nPRIVATE BY DESIGN\n• What you type stays on your phone\n• Private mode: nothing learned, nothing saved, online tools off\n• Password, OTP and card numbers are never saved to the clipboard history\n• Text goes online only when you tap AI, Translate or GIF\n\nALSO INSIDE\n• Swift News — the latest Sri Lankan news in Sinhala and English\n• Swift Chat with end-to-end encrypted Secret Chats\n• Back up your learned words and restore them on a new iPhone or Android phone\n\nHOW TO TURN IT ON\nSettings → General → Keyboard → Keyboards → Add New Keyboard → Swift Akuru. Turn on \"Allow Full Access\" for AI, Translate, GIFs, sounds and the clipboard.\n\nසිංහලෙන්: Singlish වලින් ලියන්න — Swift Akuru ඒක සිංහලට හරවනවා. නොමිලේ AI, translate, themes සහ Private mode එක්ක.\n\nMade in Sri Lanka by Swift Labs.",
+  "review": {
+    "contactFirstName": "Shehan",
+    "contactLastName": "Diluka",
+    "contactEmail": "hello@swiftlabslk.com",
+    "notes": "Swift Akuru is a Sinhala keyboard extension.\n\nTo test the keyboard: Settings → General → Keyboard → Keyboards → Add New Keyboard → Swift Akuru, then tap Swift Akuru → Allow Full Access (needed for Swift AI, Translate, GIFs, sounds and clipboard; the keyboard types without it). In any text field, tap the globe key and type Singlish, for example \"amma\" or \"kohomada\" — it becomes Sinhala.\n\nFull Access is used only for: Swift AI and Translate (only the text the user chooses is sent, when they tap the button), GIF search, key sounds/haptics and clipboard history. Keystrokes are never sent or logged. Private mode turns all online features off.\n\nNo login is needed for the keyboard. The optional Swift Akuru account (Sign in with Apple or Google) is only for backing up learned words, and can be deleted in the app (Account tab → Swift Akuru account → Account එක මකන්න).\n\nSwift Chat (optional, Smart tab → Chats) signs in with a phone number. Users can report and block from every chat and profile, and delete their chat account in Chat settings.",
+    "demoAccountRequired": false
+  }
+}
