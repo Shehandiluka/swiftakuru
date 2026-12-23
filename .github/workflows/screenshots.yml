@@ -3,6 +3,8 @@
 name: App Store screenshots
 on:
   workflow_dispatch:
+    inputs:
+      device: { description: "iphone or ipad", required: false, default: "iphone" }
 permissions:
   contents: write
 jobs:
@@ -19,7 +21,8 @@ jobs:
       - name: Simulator
         run: |
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
-          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if 'Pro-Max' in x['identifier']]; print(sorted(d)[-1])")
+          PAT=Pro-Max; [ "${{ inputs.device }}" = ipad ] && PAT=iPad-Pro-13
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if '$PAT' in x['identifier']]; print(sorted(d)[-1])")
           echo "$RT / $DT"
           UDID=$(xcrun simctl create shots "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
@@ -27,7 +30,7 @@ jobs:
       - name: Build for the simulator
         run: |
           xcodebuild -project SwiftAkuru.xcodeproj -scheme SwiftAkuru -configuration Release -sdk iphonesimulator \
-            -destination "id=$UDID" -derivedDataPath build SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
+            -destination "id=$UDID" -derivedDataPath build TARGETED_DEVICE_FAMILY=1,2 SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
             CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || (grep -E "error:" build.log | head -40; tail -40 build.log; exit 1)
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/SwiftAkuru.app)
           codesign -f -s - --entitlements Keyboard/SwiftAkuruKeyboard.entitlements "$APP/PlugIns/SwiftAkuruKeyboard.appex"
@@ -66,4 +69,5 @@ jobs:
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git checkout --orphan screenshots-tmp
           git rm -rfq . ; git add -f shots; git commit -qm "App Store screenshots (run ${GITHUB_RUN_NUMBER})"
-          git push -f origin HEAD:screenshots
+          B=screenshots; [ "${{ inputs.device }}" = ipad ] && B=screenshots-ipad
+          git push -f origin HEAD:$B
