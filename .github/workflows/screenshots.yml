@@ -53,13 +53,13 @@ jobs:
           B=store.swiftpaypos.swiftakuru
           shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 9; }
           shot -shotTab 0;                    xcrun simctl io "$UDID" screenshot shots/01-home.png
-          shot -shotTab 0 -shotType "mama oyata adarei"; sleep 6; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
+          shot -shotTab 0 -shotType "මම ඔයාට ආදරෙයි ❤️"; sleep 6; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
           shot -shotTab 1;                    xcrun simctl io "$UDID" screenshot shots/03-studio.png
           shot -shotTab 2;                    xcrun simctl io "$UDID" screenshot shots/04-smart.png
           shot -shotTab 3;                    xcrun simctl io "$UDID" screenshot shots/05-privacy.png
           shot -shotTab 4;                    xcrun simctl io "$UDID" screenshot shots/06-account.png
           xcrun simctl ui "$UDID" appearance dark
-          shot -shotTab 0 -shotType "kohomada";   sleep 6; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
+          shot -shotTab 0 -shotType "කොහොමද? 😊";   sleep 6; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
           ls -la shots; sips -g pixelWidth -g pixelHeight shots/01-home.png
       - name: Save to the screenshots branch
         run: |
