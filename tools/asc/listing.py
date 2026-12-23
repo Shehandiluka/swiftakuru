@@ -150,13 +150,19 @@ s, j = api("GET", f"/v1/appInfos/{INFO}/ageRatingDeclaration")
 ad = j.get("data", {})
 print("  current:", json.dumps(ad.get("attributes", {})))
 if "--age" in args and ad:
-    want = {}
-    for k, v in ad["attributes"].items():
-        if k in cfg.get("ageRating", {}): want[k] = cfg["ageRating"][k]
-        elif isinstance(v, bool) or k in ("gambling", "unrestrictedWebAccess", "lootBox", "messagingAndChat", "userGeneratedContent", "advertising", "parentalControls", "ageAssurance", "healthOrWellnessTopics", "seventeenPlus", "kidsAgeBand"):
-            want[k] = False if k != "kidsAgeBand" else None
-        elif v is None or isinstance(v, str):
-            want[k] = "NONE" if k not in ("ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "kidsAgeBand") else v
-    s, _ = api("PATCH", f"/v1/ageRatingDeclarations/{ad['id']}", {"data": {"type": "ageRatingDeclarations", "id": ad["id"], "attributes": want}})
-    print("  age rating set", s, json.dumps(want))
+    ENUMS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "medicalOrTreatmentInformation",
+             "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "horrorOrFearThemes",
+             "matureOrSuggestiveThemes", "violenceCartoonOrFantasy", "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"}
+    BOOLS = {"advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance",
+             "unrestrictedWebAccess", "userGeneratedContent", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "datingAndRelationships"}
+    want = {k: ("NONE" if k in ENUMS else False) for k in ad["attributes"] if k in ENUMS | BOOLS}
+    want.update(cfg.get("ageRating", {}))
+    s, r = api("PATCH", f"/v1/ageRatingDeclarations/{ad['id']}", {"data": {"type": "ageRatingDeclarations", "id": ad["id"], "attributes": want}})
+    if s != 200:
+        # a field Apple types differently than guessed: retry with it as the other type
+        for e in r.get("errors", []):
+            k = (e.get("source") or {}).get("pointer", "").split("/")[-1]
+            if k in want: want[k] = "NONE" if isinstance(want[k], bool) else False
+        s, r = api("PATCH", f"/v1/ageRatingDeclarations/{ad['id']}", {"data": {"type": "ageRatingDeclarations", "id": ad["id"], "attributes": want}})
+    print("  age rating set", s, json.dumps(r.get("data", {}).get("attributes", want)))
 print("\nDone. (Not submitted for review.)")
