@@ -996,6 +996,7 @@ final class SettingsPanel: UIView, ThemedPanel {
         toggle("Space දෙපාරක් = full stop", SharedStore.K.doubleSpace)
         toggle("Number row", SharedStore.K.numberRow, rebuild: true)
         toggle("ඊළඟ වචනය යෝජනා කරන්න (next word)", SharedStore.K.nextWord)
+        toggle("Smart backspace (space එකට පස්සේ වචනය ආයේ edit කරන්න)", SharedStore.K.smartBackspace)
         toggle("Emoji suggestions", SharedStore.K.emojiSuggest)
         toggle("මම type කරන වචන ඉගෙනගන්න", SharedStore.K.learnWords)
 

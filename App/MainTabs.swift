@@ -17,6 +17,7 @@ struct StudioTab: View {
     @AppStorage(SharedStore.K.wijesekara, store: sd) var wijesekara = false
     @AppStorage(SharedStore.K.sound, store: sd) var sound = true
     @AppStorage(SharedStore.K.haptics, store: sd) var haptics = true
+    @AppStorage(SharedStore.K.smartBackspace, store: sd) var smartBack = false
 
     var body: some View {
         NavigationStack {
@@ -40,6 +41,7 @@ struct StudioTab: View {
                     Toggle("Key borders", isOn: $borders)
                     Toggle("Number row", isOn: $numberRow)
                     Toggle("Key එක උඩ සිංහල අකුර (hint)", isOn: $keyHints)
+                    Toggle("Smart backspace (space එකට පස්සේ වචනය ආයේ edit කරන්න)", isOn: $smartBack)
                 } header: { Text("Key style") } footer: { Text("Keyboard එක ආයේ open කළාම අලුත් පෙනුම එනවා.") }
                 Section("සිංහල layout") {
                     Picker("Layout", selection: $wijesekara) { Text("Singlish (amma → අම්මා)").tag(false); Text("Wijesekara").tag(true) }.pickerStyle(.segmented)

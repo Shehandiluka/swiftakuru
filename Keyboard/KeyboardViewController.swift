@@ -553,7 +553,10 @@ final class KeyboardViewController: UIInputViewController {
     private func backspaceDown() {
         // Undo: one backspace right after space brings the last Singlish word back to editing (and if space had
         // swapped in a word you taught, you get your own spelling back and it is taught a little less).
-        if singlish, composing.isEmpty, let lc = lastCommit, (input.documentContextBeforeInput ?? "").hasSuffix(lc.word + " ") {
+        // "Smart backspace" (off by default): backspace just deletes — the word you wrote never changes
+        let smart = store[bool: SharedStore.K.smartBackspace]
+        if !smart { lastCommit = nil; autocorrected = nil }
+        if smart, singlish, composing.isEmpty, let lc = lastCommit, (input.documentContextBeforeInput ?? "").hasSuffix(lc.word + " ") {
             lastCommit = nil
             for _ in 0..<(lc.word.count + 1) { input.deleteBackward() }
             if lc.taught { WordStore.shared.untaught(lc.word, roman: lc.roman); suppressTaught = lc.roman }

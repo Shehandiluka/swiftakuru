@@ -52,7 +52,7 @@ final class SharedStore {
             K.doubleSpace: true, K.livePreview: true, K.keyHints: true, K.numberRow: false, K.aiProvider: "gemini",
             K.aiModelGemini: "gemini-2.5-flash", K.aiModelOpenAI: "gpt-4.1-mini", K.clipboardMax: 40, K.keyHeight: 50.0,
             K.emojiSuggest: true, K.learnWords: true, K.clipAuto: false, K.nameGlow: true, K.smartTouch: true, K.seasonFx: true, K.wijesekara: false, K.nextWord: true, K.backupAuto: true,
-            K.privateMode: false, K.keyGap: 1, K.fontScale: 1, K.keyShape: 1, K.keyBorders: false, K.clipDays: 3,
+            K.privateMode: false, K.smartBackspace: false, K.keyGap: 1, K.fontScale: 1, K.keyShape: 1, K.keyBorders: false, K.clipDays: 3,
         ])
         // 2.1: the Swift Blue look is the default; people on the old default move over once
         if !defaults.bool(forKey: "themeV2") {
@@ -92,7 +92,7 @@ final class SharedStore {
         static let clipboardMax = "clipboardMax", keyHeight = "keyHeight", shortcuts = "shortcuts", emojiSuggest = "emojiSuggest", learnWords = "learnWords"
         static let recentEmoji = "recentEmoji", customBg = "customBg", clipAuto = "clipAuto", nameGlow = "nameGlow", smartTouch = "smartTouch", seasonFx = "seasonFx", wijesekara = "wijesekara", nextWord = "nextWord", backupAuto = "backupAuto", skinTone = "skinTone"
         static let privateMode = "privateMode", keyGap = "keyGap", fontScale = "fontScale", keyShape = "keyShape", keyBorders = "keyBorders", clipDays = "clipDays"
-        static let gifRecent = "gifRecent", gifFavorites = "gifFavorites"
+        static let gifRecent = "gifRecent", gifFavorites = "gifFavorites", smartBackspace = "smartBackspace"
     }
 
     subscript(bool key: String) -> Bool {
@@ -171,7 +171,7 @@ final class SharedStore {
     static let settingKeys = [K.layout, K.theme, K.sound, K.haptics, K.autoCap, K.autocorrect, K.doubleSpace, K.livePreview, K.keyHints,
                               K.numberRow, K.aiProvider, K.aiModelGemini, K.aiModelOpenAI, K.clipboardMax, K.keyHeight, K.shortcuts,
                               K.emojiSuggest, K.learnWords, K.clipAuto, K.nameGlow, K.smartTouch, K.seasonFx, K.wijesekara, K.nextWord, K.backupAuto,
-                              K.privateMode, K.keyGap, K.fontScale, K.keyShape, K.keyBorders, K.clipDays]
+                              K.privateMode, K.keyGap, K.fontScale, K.keyShape, K.keyBorders, K.clipDays, K.smartBackspace]
     private static let settingsAccount = "settings.v1"
     private static let settingsMarker = "settingsRestoreChecked"
 
