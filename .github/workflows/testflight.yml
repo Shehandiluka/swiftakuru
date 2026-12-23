@@ -48,11 +48,14 @@ jobs:
           xcodebuild -project SwiftAkuru.xcodeproj -scheme SwiftAkuru -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/SwiftAkuru.xcarchive \
             CURRENT_PROJECT_VERSION=$BUILD DEVELOPMENT_TEAM=NVDSZ7L5MS \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive > archive.log 2>&1 || (grep -E "error:" archive.log | head -40; tail -60 archive.log; exit 1)
           tail -3 archive.log
           # stamp the entitlements (App Group) in with an ad-hoc signature so the export keeps them
           APP=build/SwiftAkuru.xcarchive/Products/Applications/SwiftAkuru.app
+          # App Store build only: Sign in with Apple
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin array" -c "Add :com.apple.developer.applesignin:0 string Default" App/SwiftAkuru.entitlements
           for f in Keyboard/SwiftAkuruKeyboard.entitlements Share/SwiftAkuruShare.entitlements App/SwiftAkuru.entitlements; do
             sed -i '' 's/<dict>/<dict><key>com.apple.developer.team-identifier<\/key><string>NVDSZ7L5MS<\/string>/' "$f" || true
           done

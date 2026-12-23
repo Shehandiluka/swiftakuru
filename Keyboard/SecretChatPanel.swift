@@ -122,8 +122,8 @@ final class SecretChatPanel: UIView, ThemedPanel {
         if !ChatCrypto.isSupported { return message("Secret Chat එකට iOS 17 හෝ ඊට අලුත් version එකක් ඕන.") }
         if !service.isSignedIn {
             return message(SharedStore.shared.hasAppGroup
-                ? "මුලින්ම Swift Akuru app එකේ Chat tab එකෙන් account එකක් හදන්න."
-                : "මේ install එකේ app ↔ keyboard share වෙන්නේ නැහැ (App Group නැහැ). SideStore එකෙන් install කරලා app එකේ Chat tab එකෙන් sign in වෙන්න.")
+                ? "මුලින්ම Swift Akuru app එකේ Smart → Chats වලින් account එකක් හදන්න."
+                : "මේ install එකේ app ↔ keyboard share වෙන්නේ නැහැ (App Group නැහැ). app එක අලුතින් install කරලා Smart → Chats වලින් sign in වෙන්න.")
         }
         if !SecretPIN.shared.isSet { return message("App එකේ Chat → Secret Chat PIN එකක් set කරන්න.") }
         if let cid = conversationId, let c = service.db.conversation(cid), c.secret { showChat(c) } else { showAccess() }

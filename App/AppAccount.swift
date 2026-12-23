@@ -91,6 +91,31 @@ final class AppAccount: NSObject, ObservableObject, ASWebAuthenticationPresentat
         if !session.start() { busy = false; message = "Sign-in window එක open කරන්න බැරි වුණා." }
     }
 
+    // MARK: Sign in with Apple (App Store builds; a free SideStore Apple ID can't sign this capability)
+    func signInWithApple(_ result: Result<ASAuthorization, Error>) async {
+        switch result {
+        case .failure(let e):
+            if (e as? ASAuthorizationError)?.code != .canceled { message = "Apple sign-in අසාර්ථකයි." }
+        case .success(let auth):
+            guard let c = auth.credential as? ASAuthorizationAppleIDCredential, let t = c.identityToken, let idToken = String(data: t, encoding: .utf8) else {
+                message = "Apple sign-in අසාර්ථකයි."; return
+            }
+            busy = true; message = nil
+            defer { busy = false }
+            let name = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
+            var body: [String: Any] = ["identityToken": idToken, "install": Self.installId]
+            if !name.isEmpty { body["name"] = name }
+            if let e = c.email { body["email"] = e }
+            do {
+                let d = try await request("/auth/apple", method: "POST", body: body)
+                struct R: Decodable { let token: String }
+                token = try JSONDecoder().decode(R.self, from: d).token
+                await refresh()
+                await ping()
+            } catch { message = "Apple sign-in අසාර්ථකයි. ආයේ try කරන්න." }
+        }
+    }
+
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {
             UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
@@ -237,7 +262,13 @@ struct AccountView: View {
                     VStack(spacing: 14) {
                         Image("Logo").resizable().frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 18))
                         Text("Swift Akuru account").font(.title2.bold())
-                        Text("Google account එකෙන් sign in වෙන්න. ඔයාගේ නම, email සහ photo විතරයි ගන්නේ.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text("Apple හෝ Google account එකෙන් sign in වෙන්න. ඉගෙනගත් වචන backup කරන්න පුළුවන්.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        #if APPSTORE
+                        SignInWithAppleButton(.signIn) { r in r.requestedScopes = [.fullName, .email] } onCompletion: { r in Task { await acc.signInWithApple(r) } }
+                            .signInWithAppleButtonStyle(.white)
+                            .frame(height: 48).clipShape(RoundedRectangle(cornerRadius: 14))
+                            .disabled(acc.busy)
+                        #endif
                         Button { acc.signInWithGoogle() } label: {
                             HStack(spacing: 10) {
                                 Text("G").font(.system(size: 20, weight: .bold)).foregroundStyle(

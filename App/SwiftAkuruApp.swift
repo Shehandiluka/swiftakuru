@@ -309,17 +309,22 @@ struct MoreView: View {
                 } header: { Text("Dictionary data") }
                 Section("Updates") {
                     HStack { Text("Version"); Spacer(); Text("\(UpdateChecker.currentVersion) (build \(UpdateChecker.currentBuild))").foregroundStyle(.secondary) }
+                    if UpdateChecker.enabled {
                     Button(checking ? "Checking…" : "Update තියෙනවද බලන්න") {
                         checking = true
                         Task { let u = await UpdateChecker.check(force: true); checkMsg = u.map { "v\($0.version) (build \($0.build)) තියෙනවා — Setup tab එකේ Update ඔබන්න" } ?? "ඔයා ළඟ තියෙන්නේ අලුත්ම version එක ✓"; checking = false }
                     }.disabled(checking)
                     if !checkMsg.isEmpty { Text(checkMsg).font(.footnote) }
                     Button("Auto-update: SideStore එකට Swift Akuru source එක add කරන්න") { if let x = UpdateChecker.sideStoreSourceURL { UIApplication.shared.open(x) } }
+                    } else {
+                        Text("Updates App Store එකෙන් ඉබේම එනවා.").font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 Section("About") {
                     Text("Swift Akuru \(UpdateChecker.currentVersion) — Swift Labs")
-                    Link("swiftlk.com", destination: URL(string: "https://swiftlk.com")!)
-                    Text("Privacy: ඔයා type කරන දේ phone එකේම තියෙනවා. Internet එකට යන්නේ ඔයා AI button එක ඔබපු text එක විතරයි (Google/OpenAI වෙත).").font(.footnote)
+                    Link("swiftlabslk.com", destination: URL(string: "https://swiftlabslk.com")!)
+                    Link("Privacy Policy", destination: URL(string: "https://akuru.swiftlabslk.com/privacy")!)
+                    Text("Privacy: ඔයා type කරන දේ phone එකේම තියෙනවා. Internet එකට යන්නේ ඔයා ✨ AI / 🌐 Translate / GIF ඔබපු වෙලාවට ඒ text එක විතරයි.").font(.footnote)
                 }
             }.navigationTitle("More")
             .task { WordStore.shared.waitUntilLoaded(); words = Array(WordStore.shared.learnedList.prefix(300)) }

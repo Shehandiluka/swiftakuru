@@ -24,7 +24,7 @@ struct HomeView: View {
                     quickActions
                     tryItCard
                     statsRow
-                    if !UpdateChecker.installedWithSideStore && update == nil {
+                    if UpdateChecker.enabled && !UpdateChecker.installedWithSideStore && update == nil {
                         NavigationLink { NoLaptopGuide() } label: {
                             row(icon: "iphone.and.arrow.forward", title: "Laptop නැතුව updates", sub: "SideStore එකට මාරු වෙන්න — එක පාරයි")
                         }.buttonStyle(.plain)
