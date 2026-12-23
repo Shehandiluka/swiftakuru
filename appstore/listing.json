@@ -18,5 +18,9 @@
     "contactEmail": "hello@swiftlabslk.com",
     "notes": "Swift Akuru is a Sinhala keyboard extension.\n\nTo test the keyboard: Settings → General → Keyboard → Keyboards → Add New Keyboard → Swift Akuru, then tap Swift Akuru → Allow Full Access (needed for Swift AI, Translate, GIFs, sounds and clipboard; the keyboard types without it). In any text field, tap the globe key and type Singlish, for example \"amma\" or \"kohomada\" — it becomes Sinhala.\n\nFull Access is used only for: Swift AI and Translate (only the text the user chooses is sent, when they tap the button), GIF search, key sounds/haptics and clipboard history. Keystrokes are never sent or logged. Private mode turns all online features off.\n\nNo login is needed for the keyboard. The optional Swift Akuru account (Sign in with Apple or Google) is only for backing up learned words, and can be deleted in the app (Account tab → Swift Akuru account → delete account, the red button).\n\nSwift Chat (optional, Smart tab → Chats) signs in with a phone number. Users can report and block from every chat and profile, and delete their chat account in Chat settings.",
     "demoAccountRequired": false
+  },
+  "ageRating": {
+    "messagingAndChat": true,
+    "userGeneratedContent": true
   }
 }
