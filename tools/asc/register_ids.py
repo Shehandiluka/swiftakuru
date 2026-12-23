@@ -38,7 +38,10 @@ for ident, name, caps in APPS:
         bid = j["data"]["id"]; have = set(); print(f"created  {ident}")
     for c in caps:
         if c in have: continue
-        st, j = api("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": c},
+        attrs = {"capabilityType": c}
+        if c == "APPLE_ID_AUTH":
+            attrs["settings"] = [{"key": "APPLE_ID_AUTH_APP_CONSENT", "options": [{"key": "PRIMARY_APP_CONSENT"}]}]
+        st, j = api("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": attrs,
                      "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
         print(f"  + {c}: {'ok' if st == 201 else str(st) + ' ' + json.dumps(j.get('errors'))}")
 
