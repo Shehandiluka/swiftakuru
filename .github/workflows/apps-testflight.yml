@@ -1,0 +1,170 @@
+# Uploads Shehan's other iPhone apps to TestFlight with the same App Store Connect key as Swift Akuru
+# (ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 secrets of this repo). Each app's code comes from its own public repo.
+#   register  – registers the App IDs (bundle IDs + App Group capability) through the App Store Connect API
+#   photowise / carrom / wealthflow / televault / all – build, sign (cloud-managed) and upload
+name: TestFlight (other apps)
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: register, photowise, carrom, wealthflow, televault or all
+        required: true
+        default: all
+env:
+  ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+  ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+  ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+jobs:
+  register:
+    if: inputs.app == 'register'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pyjwt cryptography
+          mkdir -p ~/private_keys && printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+          python3 tools/asc/register_ids.py
+          rm -rf ~/private_keys
+
+  photowise:
+    if: inputs.app == 'photowise' || inputs.app == 'all'
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: Shehandiluka/photowise-ai, path: app }
+      - run: tools/asc/setup.sh
+      - name: Archive
+        working-directory: app
+        run: |
+          BUILD=$((1000 + ${{ github.run_number }}))
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild -project PhotoWiseAI.xcodeproj -scheme PhotoWiseAI -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION=$BUILD DEVELOPMENT_TEAM=NVDSZ7L5MS \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$APP/Info.plist" || true
+      - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - if: always()
+        run: rm -rf ~/private_keys
+
+  carrom:
+    if: inputs.app == 'carrom' || inputs.app == 'all'
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: Shehandiluka/swiftcarrom, path: app }
+      - run: tools/asc/setup.sh
+      - name: Archive
+        working-directory: app/ios
+        run: |
+          BUILD=$((1000 + ${{ github.run_number }}))
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild -project SwiftCarrom.xcodeproj -scheme SwiftCarrom -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION=$BUILD DEVELOPMENT_TEAM=NVDSZ7L5MS \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$APP/Info.plist" || true
+      - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - if: always()
+        run: rm -rf ~/private_keys
+
+  wealthflow:
+    if: inputs.app == 'wealthflow' || inputs.app == 'all'
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: Shehandiluka/wealthflow, path: app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: tools/asc/setup.sh
+      - name: Web app + iOS project
+        working-directory: app
+        run: |
+          npm ci && npm run build
+          npx cap add ios
+          npx capacitor-assets generate --ios --assetPath resources
+          npx cap sync ios
+          cp ios-widget/App/*.swift ios-widget/Shared.swift ios-widget/QuickAdd.swift ios/App/App/
+          mkdir -p ios/App/WealthFlowWidget
+          cp ios-widget/WealthFlowWidget/* ios-widget/Shared.swift ios-widget/QuickAdd.swift ios/App/WealthFlowWidget/
+          sed -i '' 's/customClass="CAPBridgeViewController" customModule="Capacitor"/customClass="MainViewController" customModule="App" customModuleProvider="target"/' ios/App/App/Base.lproj/Main.storyboard
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.swiftlk.wealthflow" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string wealthflow" "$PLIST"
+          plutil -insert NSFaceIDUsageDescription -string "Unlock WealthFlow with Face ID instead of your PIN." "$PLIST"
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          (cd ios/App && ruby ../../ios-widget/add_widget.rb)
+          BUILD=$((1000 + ${{ github.run_number }}))
+          for P in ios/App/App/Info.plist ios/App/WealthFlowWidget/Info.plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" "$P" || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.0" "$P"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$P" || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD" "$P"
+          done
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
+      - name: Archive
+        working-directory: app
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM=NVDSZ7L5MS \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          cd ../..
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          for f in ios-widget/WealthFlowWidget/WealthFlowWidget.entitlements ios-widget/App/App.entitlements; do
+            sed -i '' 's/<dict>/<dict><key>com.apple.developer.team-identifier<\/key><string>NVDSZ7L5MS<\/string>/' "$f"
+          done
+          codesign -f -s - --entitlements ios-widget/WealthFlowWidget/WealthFlowWidget.entitlements "$APP/PlugIns/WealthFlowWidget.appex"
+          codesign -f -s - --entitlements ios-widget/App/App.entitlements "$APP"
+      - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - if: always()
+        run: rm -rf ~/private_keys
+
+  televault:
+    if: inputs.app == 'televault' || inputs.app == 'all'
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: Shehandiluka/televault, path: app }
+      - run: tools/asc/setup.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-ios }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Restore TDLib for iPhone
+        uses: actions/cache@v4
+        with:
+          path: app/.cache/tdlib-ios
+          key: tdlib-ios-${{ hashFiles('app/scripts/build-ios-tdlib.sh') }}
+      - name: Native parts + iOS project
+        working-directory: app
+        run: |
+          scripts/build-ios-tdlib.sh
+          scripts/build-ios-rust.sh
+          scripts/prepare-ios.sh
+          # export compliance is answered in App Store Connect (TeleVault uses its own encryption)
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" apps/mobile/ios/Runner/Info.plist || true
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = lk.swiftlabs.televault;/PRODUCT_BUNDLE_IDENTIFIER = lk.swiftlabs.televault; DEVELOPMENT_TEAM = NVDSZ7L5MS;/' apps/mobile/ios/Runner.xcodeproj/project.pbxproj
+      - name: Archive
+        working-directory: app/apps/mobile
+        run: |
+          BUILD=$((1000 + ${{ github.run_number }}))
+          flutter build ipa --release --no-codesign --build-number=$BUILD \
+            --dart-define=TG_API_ID=${{ secrets.TG_API_ID }} --dart-define=TG_API_HASH=${{ secrets.TG_API_HASH }} 2>&1 | tail -30
+          test -d build/ios/archive/Runner.xcarchive
+      - run: tools/asc/upload.sh "$PWD/app/apps/mobile/build/ios/archive/Runner.xcarchive"
+      - if: always()
+        run: rm -rf ~/private_keys
