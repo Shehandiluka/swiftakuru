@@ -15,13 +15,15 @@ struct SwiftAkuruApp: App {
 
 struct RootView: View {
     @AppStorage("appearance", store: SharedStore.shared.defaults) var appearance = 0
+    /// `-shotTab N` launch argument (App Store screenshots) opens that tab
+    @State private var tab = UserDefaults.standard.integer(forKey: "shotTab")
     var body: some View {
-        TabView {
-            HomeView().tabItem { Label("Home", systemImage: "house.fill") }
-            StudioTab().tabItem { Label("Studio", systemImage: "paintpalette.fill") }
-            SmartTab().tabItem { Label("Smart", systemImage: "sparkles") }
-            PrivacyTab().tabItem { Label("Privacy", systemImage: "hand.raised.fill") }
-            AccountTab().tabItem { Label("Account", systemImage: "person.crop.circle.fill") }
+        TabView(selection: $tab) {
+            HomeView().tabItem { Label("Home", systemImage: "house.fill") }.tag(0)
+            StudioTab().tabItem { Label("Studio", systemImage: "paintpalette.fill") }.tag(1)
+            SmartTab().tabItem { Label("Smart", systemImage: "sparkles") }.tag(2)
+            PrivacyTab().tabItem { Label("Privacy", systemImage: "hand.raised.fill") }.tag(3)
+            AccountTab().tabItem { Label("Account", systemImage: "person.crop.circle.fill") }.tag(4)
         }
         .tint(swiftBlue)
         .preferredColorScheme(appearance == 1 ? .dark : (appearance == 2 ? .light : nil))

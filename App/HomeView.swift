@@ -178,11 +178,21 @@ struct HomeView: View {
         }.buttonStyle(.plain)
     }
 
+    @FocusState private var tryFocused: Bool
     private var tryItCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Type කරලා බලන්න").font(.headline)
             TextField("amma → අම්ම · kohomada → කොහොමද", text: $test, axis: .vertical)
+                .focused($tryFocused)
                 .lineLimit(2...5).padding(12).background(Color.primary.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .task {
+            // `-shotType "…"` launch argument (App Store screenshots): show the keyboard with some text
+            if let s = UserDefaults.standard.string(forKey: "shotType") {
+                test = s
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                tryFocused = true
+            }
         }
     }
 

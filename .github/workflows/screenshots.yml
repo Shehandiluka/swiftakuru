@@ -1,0 +1,58 @@
+# App Store screenshots: runs the app on an iPhone 17 Pro Max simulator (6.9", 1320 × 2868) and saves one screenshot
+# per tab plus the keyboard, then commits them to the `screenshots` branch. Run by hand.
+name: App Store screenshots
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app | grep -viE 'beta|candidate' | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+          brew install xcodegen >/dev/null && xcodegen generate
+      - name: Simulator
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(sorted(r,key=lambda x:x['version'])[-1]['identifier'])")
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if 'Pro-Max' in x['identifier']]; print(sorted(d)[-1])")
+          echo "$RT / $DT"
+          UDID=$(xcrun simctl create shots "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          # our keyboard first, so the try-it field shows it
+          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleKeyboards -array "store.swiftpaypos.swiftakuru.keyboard" "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardsCurrentAndNext -array "store.swiftpaypos.swiftakuru.keyboard" "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project SwiftAkuru.xcodeproj -scheme SwiftAkuru -configuration Release -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath build SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || (grep -E "error:" build.log | head -40; tail -40 build.log; exit 1)
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/SwiftAkuru.app)
+          codesign -f -s - --entitlements Keyboard/SwiftAkuruKeyboard.entitlements "$APP/PlugIns/SwiftAkuruKeyboard.appex"
+          codesign -f -s - --entitlements App/SwiftAkuru.entitlements "$APP"
+          xcrun simctl install "$UDID" "$APP"
+      - name: Screenshots
+        run: |
+          mkdir -p shots
+          B=store.swiftpaypos.swiftakuru
+          shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 9; }
+          shot -shotTab 0;                    xcrun simctl io "$UDID" screenshot shots/01-home.png
+          shot -shotTab 0 -shotType "mama oyata adarei"; sleep 3; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
+          shot -shotTab 1;                    xcrun simctl io "$UDID" screenshot shots/03-studio.png
+          shot -shotTab 2;                    xcrun simctl io "$UDID" screenshot shots/04-smart.png
+          shot -shotTab 3;                    xcrun simctl io "$UDID" screenshot shots/05-privacy.png
+          shot -shotTab 4;                    xcrun simctl io "$UDID" screenshot shots/06-account.png
+          xcrun simctl ui "$UDID" appearance dark
+          shot -shotTab 0 -shotType "kohomada";   sleep 3; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
+          ls -la shots; sips -g pixelWidth -g pixelHeight shots/01-home.png
+      - name: Save to the screenshots branch
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout --orphan screenshots-tmp
+          git rm -rfq . ; git add -f shots; git commit -qm "App Store screenshots (run ${GITHUB_RUN_NUMBER})"
+          git push -f origin HEAD:screenshots
