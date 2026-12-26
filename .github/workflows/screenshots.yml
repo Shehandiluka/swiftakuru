@@ -56,7 +56,8 @@ jobs:
           B=store.swiftpaypos.swiftakuru
           shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; sleep 1; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 10; }
           snap() { xcrun simctl io "$UDID" screenshot "shots/$1.png"; }
-          shot -shotTab 0 -shotType "ආයුබෝවන්! " -shotKB singlish; sleep 8; snap 1-singlish
+          shot -shotTab 0 -shotType "warm up"; sleep 10   # first keyboard load after boot is slow
+          shot -shotTab 0 -shotType "ආයුබෝවන්! " -shotKB singlish; sleep 12; snap 1-singlish
           shot -shotTab 0 -shotType "සිංහලෙන් ලියමු " -shotKB wije; sleep 6; snap 1b-wijesekara
           shot -shotTab 0 -shotType "i will came tomorow and bring the documnets" -shotKB ai; sleep 25; snap 2-ai
           shot -shotTab 0 -shotType "Are you free tomorrow evening for a coffee?" -shotKB translate; sleep 25; snap 3-translate
