@@ -787,6 +787,9 @@ final class AIPanel: UIView, ThemedPanel {
     private let cancelBtn = UIButton(type: .system)
 
     @objc private func runAction(_ b: UIButton) { start(AIClient.Action.allCases[b.tag]) }
+    #if SHOTS
+    func shotRun(_ a: AIClient.Action) { start(a) }
+    #endif
     @objc private func doRetry() { if let a = lastAction { start(a) } }
     @objc private func doCancel() {
         task?.cancel(); task = nil

@@ -167,7 +167,15 @@ final class KeyboardViewController: UIInputViewController {
         KBDiag.mark("appear")
         ensureHeight()
         keys.scheduleNameGlow()
+        #if SHOTS
+        runShotScript()
+        #endif
     }
+
+    #if SHOTS
+    // App Store screenshot builds only: draw the panels as they look with "Allow Full Access" ON.
+    override var hasFullAccess: Bool { true }
+    #endif
 
     override func viewWillAppear(_ animated: Bool) {
         KBDiag.mark("willAppear")

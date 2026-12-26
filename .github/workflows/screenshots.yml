@@ -30,7 +30,7 @@ jobs:
       - name: Build for the simulator
         run: |
           xcodebuild -project SwiftAkuru.xcodeproj -scheme SwiftAkuru -configuration Release -sdk iphonesimulator \
-            -destination "id=$UDID" -derivedDataPath build TARGETED_DEVICE_FAMILY=1,2 SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
+            -destination "id=$UDID" -derivedDataPath build TARGETED_DEVICE_FAMILY=1,2 SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE SHOTS' \
             CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || (grep -E "error:" build.log | head -40; tail -40 build.log; exit 1)
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/SwiftAkuru.app)
           codesign -f -s - --entitlements Keyboard/SwiftAkuruKeyboard.entitlements "$APP/PlugIns/SwiftAkuruKeyboard.appex"
@@ -54,16 +54,15 @@ jobs:
         run: |
           mkdir -p shots
           B=store.swiftpaypos.swiftakuru
-          shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 9; }
-          shot -shotTab 0;                    xcrun simctl io "$UDID" screenshot shots/01-home.png
-          shot -shotTab 0 -shotType "මම ඔයාට ආදරෙයි ❤️"; sleep 6; xcrun simctl io "$UDID" screenshot shots/02-keyboard.png
-          shot -shotTab 1;                    xcrun simctl io "$UDID" screenshot shots/03-studio.png
-          shot -shotTab 2;                    xcrun simctl io "$UDID" screenshot shots/04-smart.png
-          shot -shotTab 3;                    xcrun simctl io "$UDID" screenshot shots/05-privacy.png
-          shot -shotTab 4;                    xcrun simctl io "$UDID" screenshot shots/06-account.png
-          xcrun simctl ui "$UDID" appearance dark
-          shot -shotTab 0 -shotType "කොහොමද? 😊";   sleep 6; xcrun simctl io "$UDID" screenshot shots/07-keyboard-dark.png
-          ls -la shots; sips -g pixelWidth -g pixelHeight shots/01-home.png
+          shot() { xcrun simctl terminate "$UDID" $B 2>/dev/null || true; sleep 1; xcrun simctl launch "$UDID" $B "$@" >/dev/null; sleep 10; }
+          snap() { xcrun simctl io "$UDID" screenshot "shots/$1.png"; }
+          shot -shotTab 0 -shotType "ආයුබෝවන්! " -shotKB singlish; sleep 8; snap 1-singlish
+          shot -shotTab 0 -shotType "සිංහලෙන් ලියමු " -shotKB wije; sleep 6; snap 1b-wijesekara
+          shot -shotTab 0 -shotType "i will came tomorow and bring the documnets" -shotKB ai; sleep 25; snap 2-ai
+          shot -shotTab 0 -shotType "Hi! Are you free tomorrow evening? Let's meet for coffee." -shotKB translate; sleep 25; snap 3-translate
+          shot -shotTab 1 -shotScreen themes -shotKB none; snap 4-themes
+          shot -shotTab 0 -shotType "ස්තූතියි! " -shotKB clipboard; sleep 8; snap 5-clipboard
+          ls -la shots
       - name: Save to the screenshots branch
         run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"

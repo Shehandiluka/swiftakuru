@@ -18,6 +18,8 @@ struct StudioTab: View {
     @AppStorage(SharedStore.K.sound, store: sd) var sound = true
     @AppStorage(SharedStore.K.haptics, store: sd) var haptics = true
     @AppStorage(SharedStore.K.smartBackspace, store: sd) var smartBack = false
+    /// `-shotScreen themes` launch argument (App Store screenshots) opens Themes
+    @State private var shotThemes = UserDefaults.standard.string(forKey: "shotScreen") == "themes"
 
     var body: some View {
         NavigationStack {
@@ -56,6 +58,7 @@ struct StudioTab: View {
                 }
             }
             .navigationTitle("Studio")
+            .navigationDestination(isPresented: $shotThemes) { ThemesView() }
             .onDisappear { SharedStore.shared.backupSettings() }
         }
     }

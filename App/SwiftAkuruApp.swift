@@ -5,7 +5,7 @@ import PhotosUI
 struct SwiftAkuruApp: App {
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
-        WindowGroup { RootView().overlay(SplashOverlay()) }
+        WindowGroup { RootView().overlay(SplashOverlay()).onAppear { ShotSetup.run() } }
             .onChange(of: phase) { p in
                 // keep a copy of the settings in the Keychain so an update never resets them
                 if p != .active { SharedStore.shared.backupSettings(); SharedStore.shared.backupAIKeys() }

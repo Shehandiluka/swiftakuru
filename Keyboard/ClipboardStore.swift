@@ -66,6 +66,9 @@ final class ClipboardStore {
         }
         trim(); save()
     }
+    #if SHOTS
+    func shotReload() { if let d = try? Data(contentsOf: url), let v = try? JSONDecoder().decode([Item].self, from: d) { items = v } }
+    #endif
     func remove(_ text: String) { items.removeAll { $0.text == text }; save() }
     func togglePin(_ text: String) { if let i = items.firstIndex(where: { $0.text == text }) { items[i].pinned.toggle(); save() } }
     func clearUnpinned() { items.removeAll { !$0.pinned }; save() }

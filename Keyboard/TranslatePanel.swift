@@ -290,6 +290,10 @@ final class TranslatePanel: UIView, ThemedPanel {
         run()
     }
 
+    #if SHOTS
+    func shotTyped() { source.selectedSegmentIndex = 2; sourceChanged() }
+    #endif
+
     private static let howTo = "Text message: long-press → Copy කරලා මෙතනට එන්න.\nVoice message: long-press → Forward → ↗ Share → Copy කරලා මෙතනට එන්න."
 
     private func run() {
