@@ -1,5 +1,5 @@
 # Fills the App Store page (text, URLs, review notes, screenshots, build, free price) from appstore/listing.json.
-# Never submits for review. Run by hand.
+# Submits for review only with submit=yes (tools/asc/submit.py). Run by hand.
 name: App Store listing
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
       ipad: { description: "Upload the screenshots-ipad branch as 13-inch iPad screenshots (yes/no)", required: false, default: "no" }
       status: { description: "Only print the review status (yes/no)", required: false, default: "no" }
       shotsref: { description: "Branch for screenshots (iPhone in shots/, iPad in ipad/ when shotsref is not the default)", required: false, default: "screenshots" }
+      submit: { description: "check = print what is ready, yes = submit for review when ready", required: false, default: "no" }
       age: { description: "Answer the age-rating questions (yes only after approval)", required: false, default: "no" }
 jobs:
   listing:
@@ -37,6 +38,8 @@ jobs:
           [ "$SHOTS" = yes ] && A="$A --shots shotsbranch/shots"
           [ "$AGE" = yes ] && A="$A --age"
           [ "$IPAD" = yes ] && { D=ipadbranch/shots; [ -d shotsbranch/ipad ] && D=shotsbranch/ipad; A="$A --shots $D --shots-type APP_IPAD_PRO_3GEN_129"; }
-          if [ "${{ inputs.status }}" = yes ]; then python3 tools/asc/status.py; rc=$?; else
+          if [ "${{ inputs.submit }}" = check ]; then python3 tools/asc/submit.py; rc=$?
+          elif [ "${{ inputs.submit }}" = yes ]; then python3 tools/asc/submit.py --submit; rc=$?
+          elif [ "${{ inputs.status }}" = yes ]; then python3 tools/asc/status.py; rc=$?; else
           set +e; python3 tools/asc/listing.py appstore/listing.json $A; rc=$?; fi
           rm -rf ~/private_keys; exit $rc
