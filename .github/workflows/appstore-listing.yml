@@ -8,6 +8,7 @@ on:
       screenshots: { description: "Upload the screenshots branch (yes/no)", required: false, default: "no" }
       ipad: { description: "Upload the screenshots-ipad branch as 13-inch iPad screenshots (yes/no)", required: false, default: "no" }
       status: { description: "Only print the review status (yes/no)", required: false, default: "no" }
+      shotsref: { description: "Branch for screenshots (iPhone in shots/, iPad in ipad/ when shotsref is not the default)", required: false, default: "screenshots" }
       age: { description: "Answer the age-rating questions (yes only after approval)", required: false, default: "no" }
 jobs:
   listing:
@@ -16,8 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - if: inputs.screenshots == 'yes'
         uses: actions/checkout@v4
-        with: { ref: screenshots, path: shotsbranch }
-      - if: inputs.ipad == 'yes'
+        with: { ref: "${{ inputs.shotsref }}", path: shotsbranch }
+      - if: inputs.ipad == 'yes' && inputs.shotsref == 'screenshots'
         uses: actions/checkout@v4
         with: { ref: screenshots-ipad, path: ipadbranch }
       - env:
@@ -35,7 +36,7 @@ jobs:
           [ -n "$BUILD" ] && A="$A --build $BUILD"
           [ "$SHOTS" = yes ] && A="$A --shots shotsbranch/shots"
           [ "$AGE" = yes ] && A="$A --age"
-          [ "$IPAD" = yes ] && A="$A --shots ipadbranch/shots --shots-type APP_IPAD_PRO_3GEN_129"
+          [ "$IPAD" = yes ] && { D=ipadbranch/shots; [ -d shotsbranch/ipad ] && D=shotsbranch/ipad; A="$A --shots $D --shots-type APP_IPAD_PRO_3GEN_129"; }
           if [ "${{ inputs.status }}" = yes ]; then python3 tools/asc/status.py; rc=$?; else
           set +e; python3 tools/asc/listing.py appstore/listing.json $A; rc=$?; fi
           rm -rf ~/private_keys; exit $rc

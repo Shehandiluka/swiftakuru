@@ -51,7 +51,14 @@ print("  subtitle + privacy URL", s)
 # ---------------------------------------------------------------- the version being prepared
 step("Version")
 _, j = api("GET", f"/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=10")
+j0 = j["data"]
 ver = next((v for v in j["data"] if v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")), None)
+if not ver:
+    # the last version is live: start the next one
+    s, r = api("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": cfg["version"], "releaseType": "AFTER_APPROVAL"},
+                                                         "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})
+    print("  new version", cfg["version"], s)
+    ver = r.get("data")
 if not ver: sys.exit("no editable version")
 VER = ver["id"]
 s, _ = api("PATCH", f"/v1/appStoreVersions/{VER}", {"data": {"type": "appStoreVersions", "id": VER, "attributes": {"versionString": cfg["version"], "copyright": cfg["copyright"]}}})
@@ -59,6 +66,7 @@ print("  version", cfg["version"], s)
 _, j = api("GET", f"/v1/appStoreVersions/{VER}/appStoreVersionLocalizations")
 vl = next((l for l in j["data"] if l["attributes"]["locale"] == LOC), None)
 attrs = {k: cfg[k] for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
+if cfg.get("whatsNew") and any(v["attributes"]["appStoreState"] == "READY_FOR_DISTRIBUTION" for v in j0): attrs["whatsNew"] = cfg["whatsNew"]
 if vl: s, _ = api("PATCH", f"/v1/appStoreVersionLocalizations/{vl['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": vl["id"], "attributes": attrs}})
 else:
     s, r = api("POST", "/v1/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations", "attributes": {"locale": LOC, **attrs}, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": VER}}}}})
