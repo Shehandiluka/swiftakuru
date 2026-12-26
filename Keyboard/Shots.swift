@@ -20,7 +20,7 @@ extension KeyboardViewController {
             guard let self = self else { return }
             switch cmd {
             case "singlish":
-                for (i, c) in "kohomada".enumerated() {
+                for (i, c) in "kohomadha".enumerated() {
                     DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.3) { self.typeChar(String(c)) }
                 }
             case "ai":

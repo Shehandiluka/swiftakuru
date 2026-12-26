@@ -33,6 +33,9 @@ struct Season: Equatable {
     ]
 
     static func current(_ now: Date = Date()) -> Season? {
+        #if SHOTS
+        return nil   // App Store screenshots: no seasonal snow / banner
+        #endif
         let d = SharedStore.shared.defaults
         // automatic only — follows the calendar, nothing for the user to switch
         if d.object(forKey: "seasonPreview") != nil { d.removeObject(forKey: "seasonPreview") }

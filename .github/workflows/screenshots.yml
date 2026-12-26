@@ -59,7 +59,7 @@ jobs:
           shot -shotTab 0 -shotType "ආයුබෝවන්! " -shotKB singlish; sleep 8; snap 1-singlish
           shot -shotTab 0 -shotType "සිංහලෙන් ලියමු " -shotKB wije; sleep 6; snap 1b-wijesekara
           shot -shotTab 0 -shotType "i will came tomorow and bring the documnets" -shotKB ai; sleep 25; snap 2-ai
-          shot -shotTab 0 -shotType "Hi! Are you free tomorrow evening? Let's meet for coffee." -shotKB translate; sleep 25; snap 3-translate
+          shot -shotTab 0 -shotType "Are you free tomorrow evening for a coffee?" -shotKB translate; sleep 25; snap 3-translate
           shot -shotTab 1 -shotScreen themes -shotKB none; snap 4-themes
           shot -shotTab 0 -shotType "ස්තූතියි! " -shotKB clipboard; sleep 8; snap 5-clipboard
           ls -la shots
