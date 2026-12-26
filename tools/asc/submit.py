@@ -28,6 +28,26 @@ ver = next((v for v in j["data"] if v["attributes"]["appStoreState"] in ("PREPAR
 if not ver: sys.exit("no version being prepared")
 V = ver["id"]
 print("VERSION", ver["attributes"]["versionString"], ver["attributes"]["appStoreState"])
+
+# fill what a new version does not copy: What's New (from listing.json) and the reviewer test login (from the live version)
+cfg = json.load(open(os.path.join(os.path.dirname(__file__), "../../appstore/listing.json")))
+_, ls0 = api("GET", f"/v1/appStoreVersions/{V}/appStoreVersionLocalizations")
+for l in ls0["data"]:
+    if not l["attributes"].get("whatsNew") and cfg.get("whatsNew"):
+        s_, _ = api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {"whatsNew": cfg["whatsNew"]}}})
+        print("whatsNew filled", l["attributes"]["locale"], s_)
+live = next((v for v in j["data"] if v["id"] != V and v["attributes"]["appStoreState"] in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")), None)
+_, rd0 = api("GET", f"/v1/appStoreVersions/{V}/appStoreReviewDetail")
+cur = rd0.get("data")
+if live and cur and not cur["attributes"].get("demoAccountName"):
+    _, old = api("GET", f"/v1/appStoreVersions/{live['id']}/appStoreReviewDetail")
+    oa = (old.get("data") or {}).get("attributes", {})
+    copy = {k_: oa[k_] for k_ in ("demoAccountName", "demoAccountPassword", "demoAccountRequired", "contactPhone") if oa.get(k_) is not None}
+    if copy.get("demoAccountName"):
+        s_, _ = api("PATCH", f"/v1/appStoreReviewDetails/{cur['id']}", {"data": {"type": "appStoreReviewDetails", "id": cur["id"], "attributes": copy}})
+        print("reviewer test login copied from", live["attributes"]["versionString"], s_)
+    else:
+        print("live version has no reviewer test login")
 problems = []
 
 _, b = api("GET", f"/v1/appStoreVersions/{V}/build")
