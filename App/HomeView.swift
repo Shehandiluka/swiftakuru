@@ -18,7 +18,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     hero
-                    if let s = Season.current() { seasonBanner(s) }
+                    if !ShotSetup.active, let s = Season.current() { seasonBanner(s) }
                     if let u = update { UpdateCard(u: u) }
                     if !ready || showSetupAnyway { setupCard }
                     quickActions
@@ -189,7 +189,7 @@ struct HomeView: View {
         .task {
             // `-shotType "…"` launch argument (App Store screenshots): show the keyboard with some text
             if let s = UserDefaults.standard.string(forKey: "shotType") {
-                test = s
+                test = s + ShotSetup.marker
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 tryFocused = true
             }

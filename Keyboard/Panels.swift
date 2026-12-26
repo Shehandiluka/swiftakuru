@@ -776,6 +776,9 @@ final class AIPanel: UIView, ThemedPanel {
         default: sourceText = proxy.documentContextBeforeInput ?? ""
         }
         sourceText = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if SHOTS
+        sourceText = shotClean(sourceText)
+        #endif
         output = ""
         buttons.isHidden = true
         replyStack.isHidden = true

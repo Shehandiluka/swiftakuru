@@ -282,6 +282,9 @@ final class TranslatePanel: UIView, ThemedPanel {
         default: sourceText = kb.textDocumentProxy.documentContextBeforeInput ?? ""
         }
         sourceText = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if SHOTS
+        sourceText = shotClean(sourceText)
+        #endif
         last = nil
         guard !sourceText.isEmpty else {
             show(note: Self.howTo)
