@@ -48,6 +48,14 @@ if live and cur and not cur["attributes"].get("demoAccountName"):
         print("reviewer test login copied from", live["attributes"]["versionString"], s_)
     else:
         print("live version has no reviewer test login")
+if live and cur:
+    _, old = api("GET", f"/v1/appStoreVersions/{live['id']}/appStoreReviewDetail")
+    on = ((old.get("data") or {}).get("attributes") or {}).get("notes") or ""
+    if on and on != (cur["attributes"].get("notes") or ""):
+        s_, _ = api("PATCH", f"/v1/appStoreReviewDetails/{cur['id']}", {"data": {"type": "appStoreReviewDetails", "id": cur["id"], "attributes": {"notes": on}}})
+        print("review notes copied from", live["attributes"]["versionString"], "(", len(on), "chars )", s_)
+    else:
+        print("review notes already the same as", live["attributes"]["versionString"])
 problems = []
 
 _, b = api("GET", f"/v1/appStoreVersions/{V}/build")
