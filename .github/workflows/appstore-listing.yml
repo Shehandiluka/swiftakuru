@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - if: inputs.screenshots == 'yes'
+      - if: inputs.screenshots == 'yes' || inputs.shotsref != 'screenshots'
         uses: actions/checkout@v4
         with: { ref: "${{ inputs.shotsref }}", path: shotsbranch }
       - if: inputs.ipad == 'yes' && inputs.shotsref == 'screenshots'
