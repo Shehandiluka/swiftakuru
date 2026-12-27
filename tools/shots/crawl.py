@@ -162,13 +162,17 @@ def visit(label, name, inside=None):
     to_top()
 
 
+TABS = {"Home": 0.152, "Studio": 0.325, "Smart": 0.498, "Privacy": 0.673, "Account": 0.847}   # floating tab bar (no AX children)
+
+
 def tab(label):
+    to_top()
     for e in tree():
         x, y, w, h = frame(e)
-        if label in text(e) and y > H - 120:
+        if label == (e.get("AXLabel") or "") and y > H - 120 and w < W / 2:
             tap(e, 2.0); return True
-    INDEX.write(f"   [tab not found: {label}]\n")
-    return False
+    tapxy(W * TABS[label], H - 56, 2.0)
+    return True
 
 
 # ------------------------------------------------------------------ app pages
