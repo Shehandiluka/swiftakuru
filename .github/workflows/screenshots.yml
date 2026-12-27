@@ -77,11 +77,12 @@ jobs:
         if: inputs.device == 'all'
         run: |
           brew tap facebook/fb >/dev/null && brew install facebook/fb/idb-companion >/dev/null
-          pip3 install --break-system-packages -q fb-idb pillow || pip3 install -q fb-idb pillow
+          python3 -m venv $HOME/idbenv && $HOME/idbenv/bin/pip install -q fb-idb pillow
+          echo "$HOME/idbenv/bin" >> $GITHUB_PATH; export PATH="$HOME/idbenv/bin:$PATH"
           idb_companion --udid "$UDID" > companion.log 2>&1 &
           sleep 8
           idb connect localhost 10882 || true
-          idb ui describe-all --udid "$UDID" --json | head -c 400; echo
+          idb ui describe-all --udid "$UDID" | head -c 600; echo
       - name: Screenshot every page
         if: inputs.device == 'all'
         run: python3 tools/shots/crawl.py "$UDID" allscreens; cat allscreens/index.txt

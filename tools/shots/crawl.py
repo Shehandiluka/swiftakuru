@@ -23,9 +23,13 @@ def idb(*a):
 
 
 def tree():
-    r = idb("ui", "describe-all", "--json")
+    r = idb("ui", "describe-all")
     try:
-        out = json.loads(r.stdout)
+        txt = r.stdout.strip()
+        if txt.startswith("["):
+            out = json.loads(txt)
+        else:   # one JSON object per line
+            out = [json.loads(l) for l in txt.splitlines() if l.strip().startswith("{")]
         return out if isinstance(out, list) else []
     except Exception:
         INDEX.write(f"   [describe-all failed: {r.stderr[:200]}]\n")
