@@ -8,6 +8,7 @@ APPS = [
     ("com.swiftlk.wealthflow", "WealthFlow", ["APP_GROUPS"]),
     ("com.swiftlk.wealthflow.widget", "WealthFlow Widget", ["APP_GROUPS"]),
     ("lk.swiftlabs.televault", "TeleVault", []),
+    ("com.swiftlabslk.swiftcut", "SwiftCut", []),
     ("com.swiftpaypos.app", "SwiftPayPOS", []),
     ("store.swiftpaypos.swiftakuru", "Swift Akuru", ["APP_GROUPS", "APPLE_ID_AUTH"]),
 ]
