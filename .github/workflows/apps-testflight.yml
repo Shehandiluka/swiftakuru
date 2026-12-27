@@ -177,7 +177,7 @@ jobs:
 
   swiftcut:
     if: inputs.app == 'swiftcut' || inputs.app == 'all'
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
