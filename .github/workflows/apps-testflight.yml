@@ -34,7 +34,7 @@ jobs:
 
   photowise:
     if: inputs.app == 'photowise' || inputs.app == 'all'
-    runs-on: macos-15-intel
+    runs-on: xcode-27  # iOS 27 SDK: the automatic backup may run longer than 30 seconds in the background
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
