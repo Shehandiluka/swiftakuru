@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   shots:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.device == 'all' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
