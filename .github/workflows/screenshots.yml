@@ -4,13 +4,13 @@ name: App Store screenshots
 on:
   workflow_dispatch:
     inputs:
-      device: { description: "iphone or ipad", required: false, default: "iphone" }
+      device: { description: "iphone, ipad, or all (= every page of the app on iPhone, to the allscreens branch)", required: false, default: "iphone" }
 permissions:
   contents: write
 jobs:
   shots:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
@@ -51,6 +51,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           sleep 10
       - name: Screenshots
+        if: inputs.device != 'all'
         run: |
           mkdir -p shots
           B=store.swiftpaypos.swiftakuru
@@ -65,9 +66,29 @@ jobs:
           shot -shotTab 0 -shotType "ස්තූතියි! " -shotKB clipboard; sleep 8; snap 5-clipboard
           ls -la shots
       - name: Save to the screenshots branch
+        if: inputs.device != 'all'
         run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git checkout --orphan screenshots-tmp
           git rm -rfq . ; git add -f shots; git commit -qm "App Store screenshots (run ${GITHUB_RUN_NUMBER})"
           B=screenshots; [ "${{ inputs.device }}" = ipad ] && B=screenshots-ipad
           git push -f origin HEAD:$B
+      - name: idb
+        if: inputs.device == 'all'
+        run: |
+          brew tap facebook/fb >/dev/null && brew install facebook/fb/idb-companion >/dev/null
+          pip3 install --break-system-packages -q fb-idb pillow || pip3 install -q fb-idb pillow
+          idb_companion --udid "$UDID" > companion.log 2>&1 &
+          sleep 8
+          idb connect localhost 10882 || true
+          idb ui describe-all --udid "$UDID" --json | head -c 400; echo
+      - name: Screenshot every page
+        if: inputs.device == 'all'
+        run: python3 tools/shots/crawl.py "$UDID" allscreens; cat allscreens/index.txt
+      - name: Save to the allscreens branch
+        if: inputs.device == 'all'
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout --orphan allscreens-tmp
+          git rm -rfq . ; git add -f allscreens; git commit -qm "All app screens (run ${GITHUB_RUN_NUMBER})"
+          git push -f origin HEAD:allscreens
