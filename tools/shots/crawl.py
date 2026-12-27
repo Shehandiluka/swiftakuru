@@ -235,6 +235,7 @@ KB = [("kb-letters", "Keyboard â€º Singlish letters"), ("kb-shift", "Keyboard â€
 
 
 def keyboard_pages():
+    launch("-shotTab", "0", "-shotType", "warm up"); time.sleep(8)   # the first keyboard load after boot is slow
     for cmd, name in KB:
         launch("-shotTab", "0", "-shotType", "", "-shotKB", cmd)
         time.sleep(6)
