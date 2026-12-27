@@ -4,7 +4,10 @@ import Foundation
 /// it reaches the keyboard as invisible U+2063 marks at the end of the demo text (an App Group may not be shared
 /// in the simulator). Normal builds: `active` is false and `marker` is empty.
 enum ShotSetup {
-    static let commands = ["singlish", "wije", "ai", "translate", "clipboard"]
+    static let commands = ["singlish", "wije", "ai", "translate", "clipboard",
+                           "kb-letters", "kb-shift", "kb-numbers", "kb-symbols", "kb-sinhala1", "kb-sinhala2", "kb-sinhala3",
+                           "p-more", "p-emoji", "p-gif", "p-stickers", "p-recent", "p-clipboard", "p-ai", "p-translate",
+                           "p-settings", "p-settings-mid", "p-settings-end", "p-secret"]
     #if SHOTS
     static var active: Bool { UserDefaults.standard.string(forKey: "shotTab") != nil }
     static var marker: String {
