@@ -24,6 +24,9 @@ struct TranslateView: View {
     @State private var copied = false
     @State private var importing = false
     @StateObject private var recorder = TranslateRecorder()
+    @State private var history = TranslationHistory.shared.entries
+    @State private var favOnly = false
+    @State private var confirmClear = false
     private let speech = AVSpeechSynthesizer()
 
     var body: some View {
@@ -83,6 +86,11 @@ struct TranslateView: View {
                 } header: { Text("Reply") }
             }
             if copied { Text("✓ Copied").foregroundStyle(.green) }
+            if !inShareSheet { historySection }
+        }
+        .confirmationDialog("Translation history මකන්නද?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("History මකන්න (★ ඒවා තියාගන්න)", role: .destructive) { TranslationHistory.shared.clear(); history = TranslationHistory.shared.entries }
+            Button("★ ඒවත් එක්කම ඔක්කොම මකන්න", role: .destructive) { TranslationHistory.shared.clear(includingFavorites: true); history = [] }
         }
         .task { if result == nil, input != .none { await translate() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .mpeg4Audio, .mp3, .wav, .data]) { r in
@@ -94,6 +102,44 @@ struct TranslateView: View {
                 input = .audio(dest); Task { await translate() }
             }
         }
+    }
+
+    @ViewBuilder private var historySection: some View {
+        let shown = favOnly ? history.filter(\.favorite) : history
+        Section {
+            if history.isEmpty {
+                Text(TranslationHistory.shared.enabled ? "Translate කරන ඒවා මෙතන පේනවා (මේ phone එකේ විතරයි)." : "History off (Privacy tab එකේ හෝ Private mode).")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Picker("", selection: $favOnly) { Text("ඔක්කොම").tag(false); Text("★ Favourites").tag(true) }.pickerStyle(.segmented)
+                ForEach(shown.prefix(40)) { e in
+                    HStack(alignment: .top) {
+                        Button { open(e) } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(e.source).lineLimit(2).font(.subheadline)
+                                Text(e.translation).lineLimit(2).font(.subheadline).foregroundStyle(.purple)
+                                Text("\(e.sourceLang) → \(Translator.language(e.target)?.native ?? e.target) · \(e.date.formatted(date: .abbreviated, time: .shortened))")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }.buttonStyle(.plain)
+                        Spacer()
+                        Button { TranslationHistory.shared.toggleFavorite(e.id); history = TranslationHistory.shared.entries } label: {
+                            Image(systemName: e.favorite ? "star.fill" : "star").foregroundStyle(e.favorite ? Color.yellow : Color.secondary)
+                        }.buttonStyle(.borderless).accessibilityLabel(e.favorite ? "Favourite එකෙන් අයින් කරන්න" : "Favourite කරන්න")
+                    }
+                    .swipeActions { Button(role: .destructive) { TranslationHistory.shared.remove(e.id); history = TranslationHistory.shared.entries } label: { Label("මකන්න", systemImage: "trash") } }
+                }
+                Button("History මකන්න…", role: .destructive) { confirmClear = true }
+            }
+        } header: { Text("History") } footer: { Text("History තියෙන්නේ මේ phone එකේ විතරයි. කවදාවත් upload වෙන්නේ නැහැ.") }
+    }
+
+    private func open(_ e: TranslationHistory.Entry) {
+        pasted = e.source
+        input = .text(e.source)
+        if let l = Translator.language(e.target) { myLang = l }
+        result = Translator.Result(transcript: nil, source: Translator.language(named: e.sourceLang), sourceName: e.sourceLang, translation: e.translation)
+        replyOut = ""; error = nil
     }
 
     private var isAudio: Bool { if case .audio = input { return true }; return false }
@@ -142,6 +188,13 @@ struct TranslateView: View {
                 result = try await Translator.translateVoice(data, mime: Translator.mime(forExtension: url.pathExtension), to: myLang)
             }
             Translator.touch(myLang)
+            if let r = result {
+                var src = r.transcript ?? ""
+                if case .text(let t) = input { src = t }
+                if src.isEmpty { src = "🎤 Voice message" }
+                TranslationHistory.shared.add(source: src, sourceLang: r.source?.name ?? r.sourceName, target: myLang.code, translation: r.translation)
+                history = TranslationHistory.shared.entries
+            }
         } catch { self.error = error.localizedDescription }
     }
 

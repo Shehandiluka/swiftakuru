@@ -153,6 +153,7 @@ struct HomeView: View {
         return LazyVGrid(columns: cols, spacing: 12) {
             tile("character.bubble.fill", "Translate & Reply", "ඕනම භාෂාවක්", [.purple, .blue]) { TranslateView(input: .none).navigationTitle("🌐 Translate & Reply") }
             tile("sparkles", "Swift AI", "Free · key ඕන නැහැ", [.pink, .purple]) { AISettingsView() }
+            tile("mic.fill", "Voice typing", "කතා කරලා ලියන්න", [.red, .orange]) { VoiceTypingView() }
             tile("newspaper.fill", "Swift News", "අලුත්ම ප්‍රවෘත්ති", [.orange, .red]) { NewsView() }
             tile("paintpalette.fill", "Themes", "Keyboard පෙනුම", [.orange, .pink]) { ThemesView() }
             tile("brain.head.profile", "ඉගැන්නන්න", "\(stats.words) වචන දන්නවා", [.teal, .blue]) { MoreView() }
@@ -182,7 +183,7 @@ struct HomeView: View {
     private var tryItCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Type කරලා බලන්න").font(.headline)
-            TextField("amma → අම්ම · kohomada → කොහොමද", text: $test, axis: .vertical)
+            TextField("amma → අම්ම · kohomadha → කොහොමද", text: $test, axis: .vertical)
                 .focused($tryFocused)
                 .lineLimit(2...5).padding(12).background(Color.primary.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
         }

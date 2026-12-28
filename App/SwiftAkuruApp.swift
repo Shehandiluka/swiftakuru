@@ -17,6 +17,9 @@ struct RootView: View {
     @AppStorage("appearance", store: SharedStore.shared.defaults) var appearance = 0
     /// `-shotTab N` launch argument (App Store screenshots) opens that tab
     @State private var tab = UserDefaults.standard.integer(forKey: "shotTab")
+    /// first run for someone who hasn't added the keyboard yet (screenshot runs skip it)
+    @State private var onboarding = !SharedStore.shared.defaults.bool(forKey: SharedStore.K.onboarded)
+        && !AppAccount.keyboardEnabled && UserDefaults.standard.object(forKey: "shotTab") == nil
     var body: some View {
         TabView(selection: $tab) {
             HomeView().tabItem { Label("Home", systemImage: "house.fill") }.tag(0)
@@ -27,6 +30,10 @@ struct RootView: View {
         }
         .tint(swiftBlue)
         .preferredColorScheme(appearance == 1 ? .dark : (appearance == 2 ? .light : nil))
+        .fullScreenCover(isPresented: $onboarding) {
+            OnboardingView { SharedStore.shared.defaults.set(true, forKey: SharedStore.K.onboarded); onboarding = false }
+                .tint(swiftBlue)
+        }
     }
 }
 
@@ -191,7 +198,7 @@ struct AISettingsView: View {
                     }
                 }
                 Section("AI actions keyboard එකේ") {
-                    Text("🇬🇧 English · 🇱🇰 සිංහල · தமிழ் translate · ✓ Grammar fix · 🔄 Rewrite · 👔 Formal · 😊 Friendly · ✂️ Shorter · 💬 Reply ideas · ✨ Ask AI · 🎉 + Emoji").font(.subheadline)
+                    Text(AIClient.Action.allCases.map(\.title).joined(separator: " · ")).font(.subheadline)
                 }
             }.navigationTitle("Swift AI")
             .onChange(of: gemini) { _ in SharedStore.shared.backupAIKeys() }

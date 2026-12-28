@@ -72,7 +72,10 @@ struct SmartTab: View {
                         row("character.bubble.fill", "Translate & Reply", "ඕනම භාෂාවක් · voice message", [.purple, .blue])
                     }
                     NavigationLink { AISettingsView() } label: {
-                        row("sparkles", "Swift AI", "Fix · Rewrite · Formal · Reply ideas · Ask AI", [.pink, .purple])
+                        row("sparkles", "Swift AI", "Fix · Improve · Summary · Email · Replies · Ask AI", [.pink, .purple])
+                    }
+                    NavigationLink { VoiceTypingView() } label: {
+                        row("mic.fill", "Voice typing", "කතා කරලා ලියන්න · සිංහල · English", [.red, .orange])
                     }
                     NavigationLink { NewsView() } label: {
                         row("newspaper.fill", "Swift News", "ලංකාවේ අලුත්ම ප්‍රවෘත්ති", [.orange, .red])
@@ -110,6 +113,7 @@ struct PrivacyTab: View {
     @AppStorage(SharedStore.K.clipAuto, store: sd) var clipAuto = false
     @AppStorage(SharedStore.K.clipDays, store: sd) var clipDays = 3
     @AppStorage(SharedStore.K.nextWord, store: sd) var nextWord = true
+    @AppStorage(SharedStore.K.translateHistory, store: sd) var trHistory = true
     @StateObject private var chat = ChatService.shared
     @State private var confirmWords = false
     @State private var msg = ""
@@ -129,6 +133,7 @@ struct PrivacyTab: View {
                     Button("ඉගෙනගත් වචන ඔක්කොම මකන්න", role: .destructive) { confirmWords = true }
                 }
                 Section {
+                    NavigationLink { ClipboardManagerView() } label: { Label("Clipboard manager (හොයන්න · pin · මකන්න)", systemImage: "doc.on.clipboard") }
                     Toggle("Copy කරන දේ auto save කරන්න", isOn: $clipAuto)
                     Picker("Auto-delete", selection: $clipDays) { Text("දවස 1").tag(1); Text("දවස 3").tag(3); Text("දවස 7").tag(7); Text("මකන්න එපා").tag(0) }
                     Button("Clipboard history මකන්න", role: .destructive) {
@@ -136,6 +141,13 @@ struct PrivacyTab: View {
                         msg = "✓ Clipboard history මැකුවා"
                     }
                 } header: { Text("Clipboard") } footer: { Text("Password, OTP code, card numbers කවදාවත් save වෙන්නේ නැහැ. Pin කරපු ඒවා auto-delete වෙන්නේ නැහැ.") }
+                Section {
+                    Toggle("Translate කරන ඒවා history එකේ තියාගන්න", isOn: $trHistory)
+                    Button("Translation history මකන්න (★ ඒවා ඇතුළුව)", role: .destructive) {
+                        TranslationHistory.shared.clear(includingFavorites: true)
+                        msg = "✓ Translation history මැකුවා"
+                    }
+                } header: { Text("Translate") } footer: { Text("History තියෙන්නේ මේ phone එකේ විතරයි, upload වෙන්නේ නැහැ. Private mode එකේදී save වෙන්නේ නැහැ.") }
                 if chat.isSignedIn {
                     Section("Swift Chat") {
                         NavigationLink { PrivacyView() } label: { Label("Chat privacy · blocked", systemImage: "hand.raised") }
@@ -188,6 +200,7 @@ struct AccountTab: View {
                     Picker("Appearance", selection: $appearance) { Text("System").tag(0); Text("Dark").tag(1); Text("Light").tag(2) }.pickerStyle(.segmented)
                 }
                 Section {
+                    NavigationLink { SetupGuideScreen() } label: { Label("Setup guide · Full Access ගැන", systemImage: "questionmark.circle") }
                     NavigationLink { MoreView() } label: { Label("Updates · keyboard health · about", systemImage: "info.circle") }
                     Link(destination: URL(string: "https://swiftlabslk.com")!) { Label("swiftlabslk.com", systemImage: "safari") }
                 } footer: { Text("Swift Akuru v\(UpdateChecker.currentVersion) (build \(UpdateChecker.currentBuild)) · Swift Labs") }
@@ -200,7 +213,7 @@ struct AccountTab: View {
 }
 
 // MARK: - News
-struct NewsItem: Decodable, Identifiable {
+struct NewsItem: Codable, Identifiable, Equatable {
     let id: String
     let title: String
     let summary: String?
@@ -211,35 +224,73 @@ struct NewsItem: Decodable, Identifiable {
     let created: Double?
 }
 
+/// Saved news (on this phone only).
+enum NewsBookmarks {
+    static var url: URL { SharedStore.shared.fileURL("news_bookmarks.json") }
+    static func load() -> [NewsItem] { (try? JSONDecoder().decode([NewsItem].self, from: Data(contentsOf: url))) ?? [] }
+    static func toggle(_ it: NewsItem) -> [NewsItem] {
+        var all = load()
+        if let i = all.firstIndex(where: { $0.id == it.id }) { all.remove(at: i) } else { all.insert(it, at: 0) }
+        if let d = try? JSONEncoder().encode(Array(all.prefix(300))) { try? d.write(to: url, options: .atomic) }
+        return all
+    }
+}
+
 struct NewsView: View {
     @AppStorage("newsLang", store: sd) var lang = "si"
     @State private var items: [NewsItem] = []
+    @State private var saved: [NewsItem] = NewsBookmarks.load()
+    @State private var showSaved = false
+    @State private var query = ""
     @State private var loading = false
     @State private var error: String?
     @Environment(\.openURL) private var openURL
+
+    private var shown: [NewsItem] {
+        let base = showSaved ? saved : items
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return base }
+        return base.filter { $0.title.localizedCaseInsensitiveContains(q) || ($0.summary ?? "").localizedCaseInsensitiveContains(q) || ($0.source ?? "").localizedCaseInsensitiveContains(q) }
+    }
 
     var body: some View {
         List {
             Picker("Language", selection: $lang) { Text("සිංහල").tag("si"); Text("English").tag("en") }.pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
-            if let e = error { Text(e).foregroundStyle(.secondary) }
-            if loading && items.isEmpty { HStack { Spacer(); ProgressView(); Spacer() } }
-            ForEach(items) { it in
-                Button { if let l = it.link, let u = URL(string: l) { openURL(u) } } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            if it.tier == "breaking" { Text("BREAKING").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Color.red).clipShape(Capsule()) }
-                            Text(it.source ?? "").font(.caption).foregroundStyle(.secondary)
-                            if let n = it.n, n > 1 { Text("· sources \(n)").font(.caption).foregroundStyle(.secondary) }
-                            Spacer()
-                            if let c = it.created { Text(Self.ago(c)).font(.caption2).foregroundStyle(.secondary) }
+            Picker("", selection: $showSaved) { Text("අලුත්ම").tag(false); Text("★ Save කරපු (\(saved.count))").tag(true) }.pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+            if !showSaved, let e = error { Text(e).foregroundStyle(.secondary) }
+            if showSaved && saved.isEmpty { Text("Save කරපු ප්‍රවෘත්ති නැහැ. ප්‍රවෘත්තියක ★ ඔබන්න.").foregroundStyle(.secondary) }
+            if !showSaved && loading && items.isEmpty { HStack { Spacer(); ProgressView(); Spacer() } }
+            if !query.isEmpty && shown.isEmpty { Text("\"\(query)\" හම්බුණේ නැහැ.").foregroundStyle(.secondary) }
+            ForEach(shown) { it in
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { if let l = it.link, let u = URL(string: l) { openURL(u) } } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                if it.tier == "breaking" { Text("BREAKING").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Color.red).clipShape(Capsule()) }
+                                Text(it.source ?? "").font(.caption).foregroundStyle(.secondary)
+                                if let n = it.n, n > 1 { Text("· sources \(n)").font(.caption).foregroundStyle(.secondary) }
+                                Spacer()
+                                if let c = it.created { Text(Self.ago(c)).font(.caption2).foregroundStyle(.secondary) }
+                            }
+                            Text(it.title).font(.headline).foregroundStyle(.primary)
+                            if let s = it.summary, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
                         }
-                        Text(it.title).font(.headline).foregroundStyle(.primary)
-                        if let s = it.summary, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
-                    }.padding(.vertical, 4)
-                }.buttonStyle(.plain)
+                    }.buttonStyle(.plain)
+                    HStack(spacing: 18) {
+                        let isSaved = saved.contains { $0.id == it.id }
+                        Button { saved = NewsBookmarks.toggle(it) } label: { Label(isSaved ? "Saved" : "Save", systemImage: isSaved ? "star.fill" : "star") }
+                            .tint(isSaved ? Color.yellow : Color.secondary)
+                        if let l = it.link, let u = URL(string: l) {
+                            ShareLink(item: u, subject: Text(it.title), message: Text(it.title)) { Label("Share", systemImage: "square.and.arrow.up") }
+                        }
+                    }
+                    .font(.caption).buttonStyle(.borderless).labelStyle(.titleAndIcon)
+                }.padding(.vertical, 4)
             }
         }
+        .searchable(text: $query, prompt: "ප්‍රවෘත්ති හොයන්න")
         .navigationTitle("Swift News")
         .task(id: lang) { await load() }
         .refreshable { await load() }
@@ -266,4 +317,10 @@ struct NewsView: View {
         if s < 86400 { return "පැය \(Int(s / 3600))" }
         return "දින \(Int(s / 86400))"
     }
+}
+
+/// Account → Setup guide: the onboarding pages again.
+struct SetupGuideScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View { OnboardingView { dismiss() }.navigationBarTitleDisplayMode(.inline) }
 }
