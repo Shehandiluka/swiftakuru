@@ -712,7 +712,7 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         bar.showToolbar(clipboard: hasFullAccess && (!ClipboardStore.shared.items.isEmpty || ClipboardStore.shared.pending), update: pendingUpdate != nil,
-                        secret: false, privateOn: store.privateMode)
+                        secret: false, privateOn: store.privateMode, voice: VoiceInbox.pending() != nil)
     }
 
     private func pickSuggestion(_ s: String) {
@@ -845,6 +845,10 @@ final class KeyboardViewController: UIInputViewController {
         let offline = ["translate", "gif"]
         if store.privateMode, offline.contains(t) { flash("🕶️ Private mode ON — ⋯ වලින් OFF කරන්න"); return }
         switch t {
+        case "voice":
+            // text dictated in the app (Voice typing) — inserted once, only when the user taps 🎤
+            if let v = VoiceInbox.pending() { insertFromPanel(v.text); VoiceInbox.markUsed(v.id); if hasFullAccess { VoiceInbox.clear() } }
+            refreshBar()
         case "more": showPanel(MorePanel(kb: self))
         case "private": showPanel(MorePanel(kb: self))
         case "gif": showPanel(GifPanel(kb: self, mode: .gif))

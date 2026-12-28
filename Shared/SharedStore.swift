@@ -93,6 +93,7 @@ final class SharedStore {
         static let recentEmoji = "recentEmoji", customBg = "customBg", clipAuto = "clipAuto", nameGlow = "nameGlow", smartTouch = "smartTouch", seasonFx = "seasonFx", wijesekara = "wijesekara", nextWord = "nextWord", backupAuto = "backupAuto", skinTone = "skinTone"
         static let privateMode = "privateMode", keyGap = "keyGap", fontScale = "fontScale", keyShape = "keyShape", keyBorders = "keyBorders", clipDays = "clipDays"
         static let gifRecent = "gifRecent", gifFavorites = "gifFavorites", smartBackspace = "smartBackspace"
+        static let translateHistory = "translateHistory", newsBookmarks = "newsBookmarks", onboarded = "onboarded", voiceLocale = "voiceLocale"
     }
 
     subscript(bool key: String) -> Bool {

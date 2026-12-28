@@ -834,7 +834,7 @@ final class AIPanel: UIView, ThemedPanel {
     private func show(_ out: String, action: AIClient.Action) {
         spinner.stopAnimating()
         output = out
-        if action == .reply {
+        if action.isList {
             result.isHidden = true
             replyStack.isHidden = false
             replyStack.arrangedSubviews.forEach { $0.removeFromSuperview() }

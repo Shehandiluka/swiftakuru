@@ -109,7 +109,7 @@ final class SuggestionBar: UIView {
 
     /// Slim toolbar (like Android 2.x): logo · ✨ AI · 📋 · 🌐 · අ · ⋯ More · hide. Settings, GIF, Secret Chat and
     /// Private mode live in the ⋯ panel.
-    func showToolbar(clipboard: Bool, update: Bool = false, secret: Bool = false, privateOn: Bool = false) {
+    func showToolbar(clipboard: Bool, update: Bool = false, secret: Bool = false, privateOn: Bool = false, voice: Bool = false) {
         clear()
         items = []
         stack.distribution = .fillEqually
@@ -119,6 +119,7 @@ final class SuggestionBar: UIView {
             ("sinhala", nil, "අ"), ("more", update ? "arrow.down.circle.fill" : "ellipsis.circle", ""), ("hide", "keyboard.chevron.compact.down", ""),
         ]
         if privateOn { tools.insert(("private", "eye.slash.fill", ""), at: 1) }
+        if voice { tools.insert(("voice", "mic.fill", ""), at: 1) }   // text dictated in the app is waiting
         for (id, sym, text) in tools {
             let b = UIButton(type: .system)
             if id == "logo" {
@@ -132,10 +133,10 @@ final class SuggestionBar: UIView {
             } else if let s = sym { b.setImage(SuggestionBar.icon(s), for: .normal) } else {
                 b.setTitle(text, for: .normal); b.titleLabel?.font = .systemFont(ofSize: 19, weight: .medium)
             }
-            b.tintColor = ((id == "more" && update) || id == "private") ? UIColor.systemOrange : ((id == "ai" || (id == "translate" && ClipboardStore.shared.pending)) ? theme.accent : theme.specialText)
+            b.tintColor = ((id == "more" && update) || id == "private") ? UIColor.systemOrange : ((id == "ai" || id == "voice" || (id == "translate" && ClipboardStore.shared.pending)) ? theme.accent : theme.specialText)
             b.setTitleColor(theme.specialText, for: .normal)
             b.accessibilityIdentifier = id
-            b.accessibilityLabel = id
+            b.accessibilityLabel = id == "voice" ? "Voice typing text insert" : id
             b.addTarget(self, action: #selector(tapTool(_:)), for: .touchUpInside)
             stack.addArrangedSubview(b)
         }
@@ -154,7 +155,7 @@ final class SuggestionBar: UIView {
             b.setImage(SuggestionBar.icon(sym), for: .normal)
             b.tintColor = (id == "ai" || id == "translate") ? theme.accent : theme.specialText
             b.accessibilityIdentifier = id
-            b.accessibilityLabel = id
+            b.accessibilityLabel = id == "voice" ? "Voice typing text insert" : id
             b.addTarget(self, action: #selector(tapTool(_:)), for: .touchUpInside)
             stack.addArrangedSubview(b)
         }

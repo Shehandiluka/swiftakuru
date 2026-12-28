@@ -1,0 +1,33 @@
+diff --git a/chat.swiftlk.com/src/app.js b/chat.swiftlk.com/src/app.js
+index 06d7a8b..d1c6720 100644
+--- a/chat.swiftlk.com/src/app.js
++++ b/chat.swiftlk.com/src/app.js
+@@ -409,11 +409,27 @@ const AI_ACTIONS = {
+   reply: t => `Write 3 short alternative replies to this message, in the same language as the message, one per line, without numbering. ${AI_RULE}\n\nMessage:\n${t}`,
+   ask: t => `Answer helpfully and concisely (at most 120 words). If the question is in Sinhala or Singlish, answer in Sinhala script.\n\n${t}`,
+   emoji: t => `Add a few fitting emojis to this text without changing the words. ${AI_RULE}\n\n${t}`,
++  // Swift AI 2.0 (iPhone 2.2+; keep the wording in sync with Shared/AIClient.swift in the swiftakuru repo)
++  improve: t => `Improve this text: correct mistakes, make the sentences flow and the structure clearer, keep the meaning, tone and same language (Sinhala stays Sinhala, English stays English). ${AI_RULE}\n\n${t}`,
++  expand: t => `Expand this text to about twice its length with a little more detail and explanation, same meaning, tone and same language (Sinhala stays Sinhala, English stays English). Do not invent facts, names, numbers or dates. ${AI_RULE}\n\n${t}`,
++  summarize: t => `Summarize this text in 1 to 3 short sentences, same language (Sinhala stays Sinhala, English stays English). ${AI_RULE}\n\n${t}`,
++  professional: t => `Rewrite this text in a confident, clear business tone suitable for work, same language (Sinhala stays Sinhala, English stays English). ${AI_RULE}\n\n${t}`,
++  casual: t => `Rewrite this text in a relaxed, everyday conversational tone, like a message to a friend, same language (Sinhala stays Sinhala, English stays English). ${AI_RULE}\n\n${t}`,
++  replyFriendly: t => aiReplies("warm, friendly", t),
++  replyProfessional: t => aiReplies("polite, professional", t),
++  replyShort: t => aiReplies("very short (at most 8 words each)", t),
++  replyDetailed: t => aiReplies("thoughtful, detailed (2 to 3 sentences each)", t),
++  replyFormal: t => aiReplies("formal, respectful", t),
++  caption: t => `Write 3 short social media captions based on this, each with 1 or 2 fitting emojis and at most 2 hashtags, in the same language as the text, one caption per line, without numbering. ${AI_RULE}\n\n${t}`,
++  email: t => `Write a short, polite email based on these notes or this request. First line: 'Subject: ...', then a blank line, then the email body with a greeting and a sign-off. Use the same language as the notes. Do not invent facts, names, numbers or dates. ${AI_RULE}\n\n${t}`,
++  message: t => `Turn these notes into one clear, natural chat message, same language (Sinhala stays Sinhala, English stays English). Do not invent facts. ${AI_RULE}\n\n${t}`,
+ };
++function aiReplies(tone, t) { return `Write 3 ${tone} replies to this message, in the same language as the message, each reply on a single line, without numbering. ${AI_RULE}\n\nMessage:\n${t}`; }
+ async function aiRoute(req, env) {
+   const b = await req.json().catch(() => fail(400, "bad_json"));
+   const text = typeof b.text === "string" ? b.text.slice(0, 3000) : "";
+-  const make = AI_ACTIONS[b.action];
++  // own keys only: AI_ACTIONS["constructor"] / ["toString"] would otherwise pass the allow-list
++  const make = typeof b.action === "string" && Object.hasOwn(AI_ACTIONS, b.action) ? AI_ACTIONS[b.action] : null;
+   if (!text.trim() || !make) fail(400, "bad_request");
+   await guard(env, req, b, "ai", (await limits(env)).ai);
+   const out = unU(await gemini(env, [{ text: make(text) }], false)).replace(/^["“]|["”]$/g, "").trim();

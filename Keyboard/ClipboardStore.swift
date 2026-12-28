@@ -3,17 +3,27 @@ import UIKit
 /// Remembers recently copied text (needs "Allow Full Access").
 final class ClipboardStore {
     static let shared = ClipboardStore()
-    struct Item: Codable, Equatable { var text: String; var pinned: Bool; var date: Date }
-    private(set) var items: [Item] = []
+    typealias Item = ClipboardFile.Item
+    private var stored: [Item] = []
+    /// always the current file: the app's Clipboard manager / Privacy tab may have changed it meanwhile
+    var items: [Item] { reloadIfChanged(); return stored }
     private var lastChange: Int
-    private let url = SharedStore.shared.fileURL("clipboard.json")
+    private let url = ClipboardFile.url
+    private var loadedDate: Date?
 
     private init() {
         lastChange = SharedStore.shared.defaults.integer(forKey: "clipLastChange")
-        if let d = try? Data(contentsOf: url), let v = try? JSONDecoder().decode([Item].self, from: d) { items = v }
-        let n = items.count
+        stored = ClipboardFile.load(url); loadedDate = ClipboardFile.modified(url)
+        let n = stored.count
         expire()
-        if items.count != n { save() }
+        if stored.count != n { save() }
+    }
+
+    /// Reloads the file if someone else (the app) changed or deleted it since we last read / wrote it.
+    func reloadIfChanged() {
+        let d = ClipboardFile.modified(url)
+        guard d != loadedDate else { return }
+        stored = ClipboardFile.load(url); loadedDate = d
     }
 
     /// true when something new was copied that we have not read yet (no "Allow Paste" banner involved).
@@ -57,42 +67,44 @@ final class ClipboardStore {
     }
 
     func add(_ s: String) {
-        if let i = items.firstIndex(where: { $0.text == s }) {
-            let pinned = items[i].pinned
-            items.remove(at: i)
-            items.insert(Item(text: s, pinned: pinned, date: Date()), at: 0)
+        reloadIfChanged()
+        if let i = stored.firstIndex(where: { $0.text == s }) {
+            let pinned = stored[i].pinned
+            stored.remove(at: i)
+            stored.insert(Item(text: s, pinned: pinned, date: Date()), at: 0)
         } else {
-            items.insert(Item(text: s, pinned: false, date: Date()), at: 0)
+            stored.insert(Item(text: s, pinned: false, date: Date()), at: 0)
         }
         trim(); save()
     }
-    func remove(_ text: String) { items.removeAll { $0.text == text }; save() }
-    func togglePin(_ text: String) { if let i = items.firstIndex(where: { $0.text == text }) { items[i].pinned.toggle(); save() } }
-    func clearUnpinned() { items.removeAll { !$0.pinned }; save() }
+    func remove(_ text: String) { reloadIfChanged(); stored.removeAll { $0.text == text }; save() }
+    func togglePin(_ text: String) { reloadIfChanged(); if let i = stored.firstIndex(where: { $0.text == text }) { stored[i].pinned.toggle(); save() } }
+    func clearUnpinned() { reloadIfChanged(); stored.removeAll { !$0.pinned }; save() }
 
     /// pinned first, then newest
-    var sorted: [Item] { items.filter { $0.pinned } + items.filter { !$0.pinned } }
+    var sorted: [Item] { let all = items; return all.filter { $0.pinned } + all.filter { !$0.pinned } }
 
     /// Unpinned items are forgotten after the chosen number of days (Settings → Clipboard; 0 = keep).
     private func expire() {
         let days = SharedStore.shared.clipDays
         guard days > 0 else { return }
         let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
-        items.removeAll { !$0.pinned && $0.date < cutoff }
+        stored.removeAll { !$0.pinned && $0.date < cutoff }
     }
-    func clearAll() { items.removeAll(); save() }
+    func clearAll() { stored.removeAll(); save() }
 
     private func trim() {
         expire()
         let maxN = SharedStore.shared.clipboardMax
         var unpinned = 0
-        items = items.filter { it in
+        stored = stored.filter { it in
             if it.pinned { return true }
             unpinned += 1
             return unpinned <= maxN
         }
     }
     private func save() {
-        if let d = try? JSONEncoder().encode(items) { try? d.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        ClipboardFile.save(stored, url)
+        loadedDate = ClipboardFile.modified(url)
     }
 }

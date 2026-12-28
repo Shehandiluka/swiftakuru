@@ -99,7 +99,7 @@ struct RegisterView: View {
     var body: some View {
         Form {
             Section {
-                Text("Swift Akuru Chat — Swift Akuru තියෙන අය එක්ක chat කරන්න. පණිවිඩ end-to-end encrypt වෙනවා; server එකට ඒවා කියවන්න බැහැ. OTP එක ඕන account එක හදද්දී විතරයි.").font(.subheadline)
+                Text("Swift Akuru Chat — Swift Akuru තියෙන අය එක්ක chat කරන්න. පණිවිඩ phone එකේදීම encrypt වෙනවා (end-to-end, Apple CryptoKit); server එකට ඒවා කියවන්න බැහැ. මේ encryption එක තවම ස්වාධීන ආයතනයකින් audit කරලා නැහැ. OTP එක ඕන account එක හදද්දී විතරයි.").font(.subheadline)
             }
             if sentTo == nil {
                 Section("ඔයාගේ විස්තර") {
@@ -1118,6 +1118,7 @@ struct SecurityView: View {
                 Encrypt වෙනවා: පණිවිඩ, photos, videos, voice, files (phone එකේදීම; HPKE / X25519 / ChaCha20-Poly1305 සහ AES-256-GCM). Server එකට ඒවා කියවන්න බැහැ.
                 Server එකට පේනවා: ඔයාගේ නම, profile photo (ඔයාගේ settings අනුව), phone number එකේ hash එක, කවුද කාට කවදා පණිවිඩ යැව්වේ, files වල size එක.
                 Phone එකේ: history (encrypted database), keys, PIN hash — මේ device එකට විතරයි. Backup / recovery තවම නැහැ.
+                ස්වාධීන security audit එකක් තවම කරලා නැහැ. App lock (PIN / Face ID) කියන්නේ phone එකේ chat එක වහන එක විතරයි; පණිවිඩ encryption එක ඊට වෙනම.
                 """).font(.footnote)
             }
             Section {
