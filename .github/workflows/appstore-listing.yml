@@ -10,6 +10,7 @@ on:
       status: { description: "Only print the review status (yes/no)", required: false, default: "no" }
       shotsref: { description: "Branch for screenshots (iPhone in shots/, iPad in ipad/ when shotsref is not the default)", required: false, default: "screenshots" }
       submit: { description: "check = print what is ready, yes = submit for review when ready", required: false, default: "no" }
+      config: { description: "Listing file (appstore/listing.json = en-US, appstore/listing-en-GB.json = English UK)", required: false, default: "appstore/listing.json" }
       age: { description: "Answer the age-rating questions (yes only after approval)", required: false, default: "no" }
 jobs:
   listing:
@@ -41,5 +42,5 @@ jobs:
           if [ "${{ inputs.submit }}" = check ]; then python3 tools/asc/submit.py; rc=$?
           elif [ "${{ inputs.submit }}" = yes ]; then python3 tools/asc/submit.py --submit; rc=$?
           elif [ "${{ inputs.status }}" = yes ]; then python3 tools/asc/status.py; rc=$?; else
-          set +e; python3 tools/asc/listing.py appstore/listing.json $A; rc=$?; fi
+          set +e; python3 tools/asc/listing.py "${{ inputs.config }}" $A; rc=$?; fi
           rm -rf ~/private_keys; exit $rc

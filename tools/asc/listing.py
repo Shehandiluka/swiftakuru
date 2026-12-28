@@ -44,9 +44,10 @@ print("  categories", s)
 _, j = api("GET", f"/v1/appInfos/{INFO}/appInfoLocalizations")
 loc = next((l for l in j["data"] if l["attributes"]["locale"] == LOC), None)
 attrs = {"subtitle": cfg["subtitle"], "privacyPolicyUrl": cfg["privacyPolicyUrl"]}
+if cfg.get("name"): attrs["name"] = cfg["name"]   # 30 chars; changes only go live with a new version
 if loc: s, _ = api("PATCH", f"/v1/appInfoLocalizations/{loc['id']}", {"data": {"type": "appInfoLocalizations", "id": loc["id"], "attributes": attrs}})
 else: s, _ = api("POST", "/v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": {"locale": LOC, **attrs}, "relationships": {"appInfo": {"data": {"type": "appInfos", "id": INFO}}}}})
-print("  subtitle + privacy URL", s)
+print("  name + subtitle + privacy URL", LOC, s)
 
 # ---------------------------------------------------------------- the version being prepared
 step("Version")
