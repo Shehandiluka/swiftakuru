@@ -7,7 +7,7 @@ enum ShotSetup {
     static let commands = ["singlish", "wije", "ai", "translate", "clipboard",
                            "kb-letters", "kb-shift", "kb-numbers", "kb-symbols", "kb-sinhala1", "kb-sinhala2", "kb-sinhala3",
                            "p-more", "p-emoji", "p-gif", "p-stickers", "p-recent", "p-clipboard", "p-ai", "p-translate",
-                           "p-settings", "p-settings-mid", "p-settings-end", "p-secret"]
+                           "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice"]
     #if SHOTS
     static var active: Bool { UserDefaults.standard.string(forKey: "shotTab") != nil }
     static var marker: String {
@@ -24,6 +24,7 @@ enum ShotSetup {
         let d = SharedStore.shared.defaults
         d.set(true, forKey: "kb.fullAccess")   // shot builds draw the keyboard as with Full Access ON
         d.set(false, forKey: SharedStore.K.seasonFx)
+        if UserDefaults.standard.string(forKey: "shotKB") == "kb-voice" { VoiceInbox.put("මම හෙට උදේ එනවා") } else { VoiceInbox.clear() }
         #endif
     }
 }

@@ -68,6 +68,7 @@ extension KeyboardViewController {
                     }
                 }
             case "p-secret": self.tool("secret")
+            case "kb-voice": self.refreshBar()
             default: break
             }
         }
@@ -78,7 +79,7 @@ extension KeyboardViewController {
 let shotCommands = ["singlish", "wije", "ai", "translate", "clipboard",
                     "kb-letters", "kb-shift", "kb-numbers", "kb-symbols", "kb-sinhala1", "kb-sinhala2", "kb-sinhala3",
                     "p-more", "p-emoji", "p-gif", "p-stickers", "p-recent", "p-clipboard", "p-ai", "p-translate",
-                    "p-settings", "p-settings-mid", "p-settings-end", "p-secret"]
+                    "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice"]
 
 /// the demo marks are not part of the message
 func shotClean(_ s: String) -> String { s.replacingOccurrences(of: "\u{2063}", with: "").trimmingCharacters(in: .whitespacesAndNewlines) }

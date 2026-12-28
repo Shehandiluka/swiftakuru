@@ -194,6 +194,7 @@ def app_pages():
     tab("Home"); page("Home")
     visit("Translate & Reply", "Home › Translate & Reply", lambda: menu("Translate කරන්නේ", "Translate & Reply › language"))
     visit("Swift AI", "Home › Swift AI", lambda: menu("Provider", "Swift AI › Provider"))
+    visit("Voice typing", "Home › Voice typing", lambda: menu("කතා කරන භාෂාව", "Voice typing › language"))
     visit("Swift News", "Home › Swift News")
     visit("Keyboard පෙනුම", "Home › Themes")
     visit("ඉගැන්නන්න", "Home › ඉගැන්නන්න")
@@ -210,12 +211,14 @@ def app_pages():
     tab("Smart"); page("Smart")
     visit("Translate & Reply", "Smart › Translate & Reply")
     visit("Swift AI", "Smart › Swift AI")
+    visit("Voice typing", "Smart › Voice typing")
     visit("Swift News", "Smart › Swift News")
     visit("Chats", "Smart › Chats")
     visit("Secret Chat", "Smart › Secret Chat")
     visit("Phone number", "Smart › Search")
 
     tab("Privacy"); page("Privacy")
+    visit("Clipboard manager", "Privacy › Clipboard manager")
     menu("Auto-delete", "Privacy › Clipboard auto-delete")
     dialog("ඉගෙනගත් වචන ඔක්කොම මකන්න", "Privacy › ඉගෙනගත් වචන මකන්න")
     visit("Chat privacy", "Privacy › Chat privacy · blocked")
@@ -225,6 +228,12 @@ def app_pages():
     tab("Account"); page("Account")
     visit("Google එකෙන් Sign in", "Account › Swift Akuru account")
     visit("Chat account එකක් හදන්න", "Account › Chat account")
+    def guide_pages():
+        for i in range(2, 5):
+            idb("ui", "swipe", str(int(W * 0.85)), str(H // 2), str(int(W * 0.15)), str(H // 2), "--duration", "0.25")
+            time.sleep(1.5)
+            snap(f"Account › Setup guide (page {i})")
+    visit("Setup guide", "Account › Setup guide (page 1)", guide_pages)
     visit("Updates · keyboard health", "Account › Updates · keyboard health · about")
 
 
@@ -233,7 +242,7 @@ KB = [("kb-letters", "Keyboard › Singlish letters"), ("kb-shift", "Keyboard �
       ("kb-symbols", "Keyboard › #+= symbols"), ("kb-sinhala1", "Keyboard › අ page 1"), ("kb-sinhala2", "Keyboard › අ page 2"),
       ("kb-sinhala3", "Keyboard › අ page 3"), ("wije", "Keyboard › Wijesekara layout"), ("p-more", "Keyboard › ⋯ More panel"),
       ("p-emoji", "Keyboard › Emoji"), ("p-gif", "Keyboard › GIF"), ("p-stickers", "Keyboard › Stickers"), ("p-recent", "Keyboard › GIF ★ Recent"),
-      ("p-clipboard", "Keyboard › Clipboard"), ("p-ai", "Keyboard › Swift AI panel"), ("p-translate", "Keyboard › Translate panel"),
+      ("p-clipboard", "Keyboard › Clipboard"), ("kb-voice", "Keyboard › 🎤 voice text waiting"), ("p-ai", "Keyboard › Swift AI panel"), ("p-translate", "Keyboard › Translate panel"),
       ("p-settings", "Keyboard › Settings panel"), ("p-settings-mid", "Keyboard › Settings panel (scroll 2)"),
       ("p-settings-end", "Keyboard › Settings panel (scroll 3)"), ("p-secret", "Keyboard › Secret Chat")]
 
