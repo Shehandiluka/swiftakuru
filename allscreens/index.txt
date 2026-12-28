@@ -1,0 +1,92 @@
+001 Home
+002 Home (scroll 2)
+003 Home › Translate & Reply
+004 Translate & Reply › language – menu
+005 Home › Swift AI
+006 Swift AI › Provider – menu
+007 Home › Voice typing
+008 Voice typing › language – menu
+   [not found: Swift News]
+   [not found: Keyboard පෙනුම]
+   [not found: ඉගැන්නන්න]
+   [not found: Singlish guide]
+   [not found: Sign in]
+009 Studio
+010 Studio (scroll 2)
+011 Studio (scroll 3)
+012 Studio › Key size – menu
+013 Studio › Key gap – menu
+014 Studio › අකුරු size – menu
+015 Studio › Key shape – menu
+   [not found: Layout]
+016 Studio › Themes
+017 Studio › Themes (scroll 2)
+018 Studio › Singlish guide
+019 Studio › Singlish guide (scroll 2)
+020 Studio › Singlish guide (scroll 3)
+021 Studio › Singlish guide (scroll 4)
+022 Studio › Singlish guide (scroll 5)
+023 Studio › Text shortcuts · ඉගෙනගත් වචන
+024 Studio › Text shortcuts · ඉගෙනගත් වචන (scroll 2)
+025 Studio › Text shortcuts · ඉගෙනගත් වචන (scroll 3)
+026 Studio › Text shortcuts · ඉගෙනගත් වචන (scroll 4)
+027 Studio › Text shortcuts · ඉගෙනගත් වචන (scroll 5)
+028 Studio › Text shortcuts · ඉගෙනගත් වචන (scroll 6)
+029 Smart
+030 Smart › Translate & Reply
+031 Smart › Translate & Reply (scroll 2)
+032 Smart › Swift AI
+033 Smart › Swift AI (scroll 2)
+034 Smart › Voice typing
+035 Smart › Swift News
+036 Smart › Swift News (scroll 2)
+037 Smart › Swift News (scroll 3)
+038 Smart › Swift News (scroll 4)
+039 Smart › Swift News (scroll 5)
+040 Smart › Swift News (scroll 6)
+041 Smart › Chats
+042 Smart › Secret Chat
+043 Smart › Search
+044 Privacy
+045 Privacy (scroll 2)
+046 Privacy › Clipboard manager
+047 Privacy › Clipboard manager (scroll 2)
+048 Privacy › Clipboard auto-delete – menu
+049 Privacy › ඉගෙනගත් වචන මකන්න – dialog
+   [not found: Chat privacy]
+   [not found: Secret Chat PIN]
+   [not found: Security & account]
+050 Account
+051 Account › Swift Akuru account
+052 Account › Chat account
+053 Account › Setup guide (page 1)
+054 Account › Setup guide (page 2)
+055 Account › Setup guide (page 3)
+056 Account › Setup guide (page 4)
+057 Account › Updates · keyboard health · about
+058 Account › Updates · keyboard health · about (scroll 2)
+059 Account › Updates · keyboard health · about (scroll 3)
+060 Account › Updates · keyboard health · about (scroll 4)
+061 Account › Updates · keyboard health · about (scroll 5)
+062 Account › Updates · keyboard health · about (scroll 6)
+063 Keyboard › Singlish letters
+064 Keyboard › Shift
+065 Keyboard › 123 numbers
+066 Keyboard › #+= symbols
+067 Keyboard › අ page 1
+068 Keyboard › අ page 2
+069 Keyboard › අ page 3
+070 Keyboard › Wijesekara layout
+071 Keyboard › ⋯ More panel
+072 Keyboard › Emoji
+073 Keyboard › GIF
+074 Keyboard › Stickers
+075 Keyboard › GIF ★ Recent
+076 Keyboard › Clipboard
+077 Keyboard › 🎤 voice text waiting
+078 Keyboard › Swift AI panel
+079 Keyboard › Translate panel
+080 Keyboard › Settings panel
+081 Keyboard › Settings panel (scroll 2)
+082 Keyboard › Settings panel (scroll 3)
+083 Keyboard › Secret Chat

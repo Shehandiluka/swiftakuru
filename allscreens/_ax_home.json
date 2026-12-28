@@ -1,0 +1,677 @@
+[
+ {
+  "AXValue": null,
+  "custom_actions": [],
+  "traits": [
+   "None"
+  ],
+  "AXLabel": "Swift Akuru",
+  "AXFrame": "{{0, 0}, {440, 956}}",
+  "title": null,
+  "role": "AXApplication",
+  "subrole": null,
+  "content_required": false,
+  "pid": 20505,
+  "help": null,
+  "AXUniqueId": null,
+  "type": "Application",
+  "role_description": "application",
+  "frame": {
+   "width": 440,
+   "height": 956,
+   "x": 0,
+   "y": 0
+  },
+  "enabled": true
+ },
+ {
+  "custom_actions": [],
+  "title": null,
+  "AXFrame": "{{36, 90}, {52, 52}}",
+  "type": "Image",
+  "content_required": false,
+  "subrole": null,
+  "AXLabel": "Logo",
+  "role_description": "image",
+  "role": "AXImage",
+  "enabled": true,
+  "help": null,
+  "AXUniqueId": null,
+  "AXValue": null,
+  "pid": 20505,
+  "frame": {
+   "x": 36,
+   "y": 90,
+   "width": 52,
+   "height": 52
+  },
+  "traits": [
+   "Image",
+   "Scrollable"
+  ]
+ },
+ {
+  "AXUniqueId": null,
+  "help": null,
+  "frame": {
+   "width": 76.33333333333331,
+   "x": 327.66666666666663,
+   "y": 90,
+   "height": 34
+  },
+  "role": "AXButton",
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "subrole": null,
+  "content_required": false,
+  "AXValue": null,
+  "enabled": true,
+  "type": "Button",
+  "pid": 20505,
+  "AXLabel": "Sign in",
+  "title": null,
+  "AXFrame": "{{327.66666666666663, 90}, {76.333333333333314, 34}}",
+  "custom_actions": [],
+  "role_description": "button"
+ },
+ {
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "type": "StaticText",
+  "enabled": true,
+  "role": "AXStaticText",
+  "AXFrame": "{{36, 156}, {77.666666666666657, 18}}",
+  "title": null,
+  "subrole": null,
+  "AXValue": null,
+  "AXLabel": "සුභ උදෑසනක්",
+  "frame": {
+   "y": 156,
+   "x": 36,
+   "height": 18,
+   "width": 77.66666666666666
+  },
+  "role_description": "text",
+  "pid": 20505,
+  "custom_actions": [],
+  "content_required": false,
+  "help": null,
+  "AXUniqueId": null
+ },
+ {
+  "AXUniqueId": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "Swift Akuru",
+  "role": "AXStaticText",
+  "title": null,
+  "subrole": null,
+  "help": null,
+  "custom_actions": [],
+  "AXValue": null,
+  "type": "StaticText",
+  "AXFrame": "{{36, 178}, {174.33333333333331, 38.333333333333314}}",
+  "role_description": "text",
+  "enabled": true,
+  "frame": {
+   "height": 38.333333333333314,
+   "x": 36,
+   "y": 178,
+   "width": 174.33333333333331
+  },
+  "content_required": false,
+  "pid": 20505
+ },
+ {
+  "AXLabel": "සිංහල · English · AI keyboard",
+  "title": null,
+  "help": null,
+  "role_description": "text",
+  "role": "AXStaticText",
+  "frame": {
+   "x": 36,
+   "width": 191.33333333333331,
+   "height": 18,
+   "y": 220.33333333333331
+  },
+  "subrole": null,
+  "type": "StaticText",
+  "enabled": true,
+  "content_required": false,
+  "AXFrame": "{{36, 220.33333333333331}, {191.33333333333331, 18}}",
+  "custom_actions": [],
+  "AXValue": null,
+  "AXUniqueId": null,
+  "pid": 20505,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ]
+ },
+ {
+  "custom_actions": [],
+  "role_description": "text",
+  "role": "AXStaticText",
+  "type": "StaticText",
+  "pid": 20505,
+  "subrole": null,
+  "frame": {
+   "x": 58,
+   "width": 78,
+   "y": 258.3333333333333,
+   "height": 14.333333333333314
+  },
+  "title": null,
+  "AXFrame": "{{58, 258.33333333333331}, {78, 14.333333333333314}}",
+  "help": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "Keyboard ON",
+  "AXUniqueId": null,
+  "AXValue": null,
+  "content_required": false,
+  "enabled": true
+ },
+ {
+  "custom_actions": [],
+  "AXLabel": "Full Access",
+  "title": null,
+  "role": "AXStaticText",
+  "AXUniqueId": null,
+  "AXValue": null,
+  "role_description": "text",
+  "content_required": false,
+  "frame": {
+   "y": 258.3333333333333,
+   "x": 176,
+   "width": 66.66666666666666,
+   "height": 14.333333333333314
+  },
+  "type": "StaticText",
+  "help": null,
+  "AXFrame": "{{176, 258.33333333333331}, {66.666666666666657, 14.333333333333314}}",
+  "pid": 20505,
+  "subrole": null,
+  "enabled": true,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ]
+ },
+ {
+  "AXFrame": "{{16, 314.66666666666663}, {198, 112.33333333333337}}",
+  "title": null,
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "AXUniqueId": null,
+  "type": "Button",
+  "AXValue": null,
+  "frame": {
+   "x": 16,
+   "y": 314.66666666666663,
+   "width": 198,
+   "height": 112.33333333333337
+  },
+  "help": null,
+  "role_description": "button",
+  "enabled": true,
+  "custom_actions": [],
+  "subrole": null,
+  "content_required": false,
+  "pid": 20505,
+  "role": "AXButton",
+  "AXLabel": "Translate & Reply, ඕනම භාෂාවක්"
+ },
+ {
+  "frame": {
+   "height": 112.33333333333337,
+   "y": 314.66666666666663,
+   "x": 226,
+   "width": 198
+  },
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "content_required": false,
+  "title": null,
+  "pid": 20505,
+  "enabled": true,
+  "help": null,
+  "subrole": null,
+  "role": "AXButton",
+  "AXLabel": "Swift AI, Free · key ඕන නැහැ",
+  "type": "Button",
+  "AXUniqueId": null,
+  "role_description": "button",
+  "AXFrame": "{{226, 314.66666666666663}, {198, 112.33333333333337}}",
+  "AXValue": null,
+  "custom_actions": []
+ },
+ {
+  "AXFrame": "{{16, 439}, {198, 112.33333333333326}}",
+  "type": "Button",
+  "AXValue": null,
+  "title": null,
+  "custom_actions": [],
+  "enabled": true,
+  "AXLabel": "Voice typing, කතා කරලා ලියන්න",
+  "role": "AXButton",
+  "AXUniqueId": null,
+  "help": null,
+  "pid": 20505,
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "frame": {
+   "width": 198,
+   "y": 439,
+   "x": 16,
+   "height": 112.33333333333326
+  },
+  "role_description": "button",
+  "subrole": null,
+  "content_required": false
+ },
+ {
+  "title": null,
+  "role": "AXButton",
+  "AXUniqueId": null,
+  "content_required": false,
+  "role_description": "button",
+  "type": "Button",
+  "help": null,
+  "custom_actions": [],
+  "subrole": null,
+  "AXValue": null,
+  "AXFrame": "{{226, 439}, {198, 112.33333333333326}}",
+  "enabled": true,
+  "pid": 20505,
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "AXLabel": "Swift News, අලුත්ම ප්‍රවෘත්ති",
+  "frame": {
+   "x": 226,
+   "width": 198,
+   "height": 112.33333333333326,
+   "y": 439
+  }
+ },
+ {
+  "AXLabel": "Themes, Keyboard පෙනුම",
+  "frame": {
+   "width": 198,
+   "height": 112.33333333333337,
+   "y": 563.3333333333333,
+   "x": 16
+  },
+  "subrole": null,
+  "content_required": false,
+  "AXFrame": "{{16, 563.33333333333326}, {198, 112.33333333333337}}",
+  "enabled": true,
+  "title": null,
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "help": null,
+  "pid": 20505,
+  "custom_actions": [],
+  "AXUniqueId": null,
+  "role_description": "button",
+  "AXValue": null,
+  "type": "Button",
+  "role": "AXButton"
+ },
+ {
+  "type": "Button",
+  "title": null,
+  "content_required": false,
+  "enabled": true,
+  "role_description": "button",
+  "custom_actions": [],
+  "frame": {
+   "height": 112.33333333333337,
+   "x": 226,
+   "y": 563.3333333333333,
+   "width": 198
+  },
+  "AXLabel": "ඉගැන්නන්න, 0 වචන දන්නවා",
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "pid": 20505,
+  "role": "AXButton",
+  "AXFrame": "{{226, 563.33333333333326}, {198, 112.33333333333337}}",
+  "AXUniqueId": null,
+  "help": null,
+  "AXValue": null,
+  "subrole": null
+ },
+ {
+  "AXUniqueId": null,
+  "type": "Button",
+  "content_required": false,
+  "pid": 20505,
+  "role": "AXButton",
+  "frame": {
+   "width": 198,
+   "y": 687.6666666666666,
+   "height": 112.33333333333337,
+   "x": 16
+  },
+  "AXLabel": "Singlish guide, amma → අම්ම",
+  "title": null,
+  "subrole": null,
+  "AXValue": null,
+  "custom_actions": [],
+  "role_description": "button",
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "enabled": true,
+  "AXFrame": "{{16, 687.66666666666663}, {198, 112.33333333333337}}",
+  "help": null
+ },
+ {
+  "AXFrame": "{{226, 687.66666666666663}, {198, 112.33333333333337}}",
+  "traits": [
+   "Button",
+   "Scrollable"
+  ],
+  "AXLabel": "Sign in, Google",
+  "custom_actions": [],
+  "type": "Button",
+  "help": null,
+  "subrole": null,
+  "AXValue": null,
+  "title": null,
+  "frame": {
+   "y": 687.6666666666666,
+   "height": 112.33333333333337,
+   "width": 198,
+   "x": 226
+  },
+  "AXUniqueId": null,
+  "content_required": false,
+  "pid": 20505,
+  "role": "AXButton",
+  "enabled": true,
+  "role_description": "button"
+ },
+ {
+  "subrole": null,
+  "title": null,
+  "help": null,
+  "type": "StaticText",
+  "content_required": false,
+  "AXUniqueId": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXFrame": "{{16, 816.66666666666663}, {131.33333333333331, 20.333333333333371}}",
+  "frame": {
+   "x": 16,
+   "width": 131.33333333333331,
+   "height": 20.33333333333337,
+   "y": 816.6666666666666
+  },
+  "AXLabel": "Type කරලා බලන්න",
+  "enabled": true,
+  "AXValue": null,
+  "custom_actions": [],
+  "pid": 20505,
+  "role": "AXStaticText",
+  "role_description": "text"
+ },
+ {
+  "frame": {
+   "x": 28,
+   "height": 42.33333333333337,
+   "y": 857,
+   "width": 384
+  },
+  "traits": [
+   "TextEntry",
+   "Scrollable",
+   "TextOperationsAvailable"
+  ],
+  "AXValue": "amma → අම්ම · kohomadha → කොහොමද",
+  "AXFrame": "{{28, 857}, {384, 42.333333333333371}}",
+  "role_description": "Group",
+  "AXLabel": null,
+  "subrole": null,
+  "AXUniqueId": null,
+  "content_required": false,
+  "role": "AXTextField",
+  "pid": 20505,
+  "help": null,
+  "title": null,
+  "type": "TextField",
+  "custom_actions": [],
+  "enabled": true
+ },
+ {
+  "AXFrame": "{{73.666666666666671, 939.287109375}, {12.666666666666671, 24}}",
+  "frame": {
+   "height": 24,
+   "width": 12.666666666666671,
+   "x": 73.66666666666667,
+   "y": 939.287109375
+  },
+  "AXUniqueId": null,
+  "type": "StaticText",
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "title": null,
+  "enabled": true,
+  "role_description": "text",
+  "pid": 20505,
+  "custom_actions": [],
+  "help": null,
+  "role": "AXStaticText",
+  "subrole": null,
+  "content_required": false,
+  "AXValue": null,
+  "AXLabel": "0"
+ },
+ {
+  "AXUniqueId": null,
+  "type": "StaticText",
+  "AXFrame": "{{213.66666666666666, 939.287109375}, {12.666666666666657, 24}}",
+  "help": null,
+  "AXLabel": "0",
+  "content_required": false,
+  "AXValue": null,
+  "frame": {
+   "x": 213.66666666666666,
+   "y": 939.287109375,
+   "height": 24,
+   "width": 12.666666666666657
+  },
+  "custom_actions": [],
+  "role": "AXStaticText",
+  "role_description": "text",
+  "subrole": null,
+  "enabled": true,
+  "title": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "pid": 20505
+ },
+ {
+  "role": "AXStaticText",
+  "role_description": "text",
+  "content_required": false,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXValue": null,
+  "custom_actions": [],
+  "enabled": true,
+  "title": null,
+  "subrole": null,
+  "pid": 20505,
+  "AXFrame": "{{353.66666666666669, 939.287109375}, {12.666666666666686, 24}}",
+  "AXLabel": "0",
+  "AXUniqueId": null,
+  "type": "StaticText",
+  "help": null,
+  "frame": {
+   "x": 353.6666666666667,
+   "height": 24,
+   "width": 12.666666666666686,
+   "y": 939.287109375
+  }
+ },
+ {
+  "frame": {
+   "x": 44.5,
+   "y": 965.287109375,
+   "width": 71,
+   "height": 13.333333333333371
+  },
+  "title": null,
+  "content_required": false,
+  "AXFrame": "{{44.5, 965.287109375}, {71, 13.333333333333371}}",
+  "subrole": null,
+  "role": "AXStaticText",
+  "pid": 20505,
+  "type": "StaticText",
+  "help": null,
+  "AXValue": null,
+  "enabled": true,
+  "custom_actions": [],
+  "role_description": "text",
+  "AXUniqueId": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "වචන ඉගෙනගෙන"
+ },
+ {
+  "AXUniqueId": null,
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "වාක්‍ය රටා",
+  "role_description": "text",
+  "pid": 20505,
+  "frame": {
+   "y": 965.287109375,
+   "x": 198.5,
+   "height": 13.333333333333371,
+   "width": 43
+  },
+  "help": null,
+  "custom_actions": [],
+  "title": null,
+  "type": "StaticText",
+  "content_required": false,
+  "role": "AXStaticText",
+  "subrole": null,
+  "AXFrame": "{{198.5, 965.287109375}, {43, 13.333333333333371}}",
+  "enabled": true,
+  "AXValue": null
+ },
+ {
+  "type": "StaticText",
+  "subrole": null,
+  "content_required": false,
+  "title": null,
+  "AXFrame": "{{320, 965.287109375}, {80, 13.333333333333371}}",
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "ඔයාගේ spellings",
+  "AXValue": null,
+  "pid": 20505,
+  "role": "AXStaticText",
+  "frame": {
+   "y": 965.287109375,
+   "width": 80,
+   "x": 320,
+   "height": 13.333333333333371
+  },
+  "role_description": "text",
+  "enabled": true,
+  "AXUniqueId": null,
+  "help": null,
+  "custom_actions": []
+ },
+ {
+  "traits": [
+   "StaticText",
+   "Scrollable"
+  ],
+  "AXLabel": "Swift Akuru v2.1.6 · Swift Labs",
+  "pid": 20505,
+  "enabled": true,
+  "role_description": "text",
+  "AXValue": null,
+  "help": null,
+  "title": null,
+  "content_required": false,
+  "role": "AXStaticText",
+  "custom_actions": [],
+  "frame": {
+   "x": 140.66666666666669,
+   "y": 1012.6204427083334,
+   "width": 158.66666666666669,
+   "height": 13.333333333333371
+  },
+  "AXUniqueId": null,
+  "AXFrame": "{{140.66666666666669, 1012.6204427083334}, {158.66666666666669, 13.333333333333371}}",
+  "type": "StaticText",
+  "subrole": null
+ },
+ {
+  "AXUniqueId": null,
+  "role_description": "group",
+  "help": null,
+  "role": "AXGroup",
+  "subrole": null,
+  "enabled": true,
+  "AXValue": null,
+  "type": "Group",
+  "AXLabel": "Tab Bar",
+  "title": null,
+  "custom_actions": [],
+  "content_required": false,
+  "pid": 20505,
+  "traits": [
+   "Scrollable"
+  ],
+  "AXFrame": "{{0, 873}, {440, 83}}",
+  "frame": {
+   "x": 0,
+   "width": 440,
+   "y": 873,
+   "height": 83
+  }
+ }
+]
