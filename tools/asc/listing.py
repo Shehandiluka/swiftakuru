@@ -35,7 +35,11 @@ def step(t): print("\n== " + t)
 # ---------------------------------------------------------------- app info (subtitle, privacy URL, categories)
 step("App info")
 _, j = api("GET", f"/v1/apps/{APP}/appInfos")
-info = next((i for i in j["data"] if i["attributes"].get("appStoreState") in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", None) or i["attributes"].get("state") in ("PREPARE_FOR_SUBMISSION",)), j["data"][0])
+EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "WAITING_FOR_REVIEW")
+print("  app infos", [(i["id"][-6:], i["attributes"].get("state"), i["attributes"].get("appStoreState")) for i in j["data"]])
+# the editable app info (the live one answers 409); fall back to the only one there is
+info = next((i for i in j["data"] if i["attributes"].get("state") in EDITABLE or i["attributes"].get("appStoreState") in EDITABLE), None) \
+    or next((i for i in j["data"] if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")), j["data"][0])
 INFO = info["id"]
 s, _ = api("PATCH", f"/v1/appInfos/{INFO}", {"data": {"type": "appInfos", "id": INFO, "relationships": {
     "primaryCategory": {"data": {"type": "appCategories", "id": cfg["primaryCategory"]}},
