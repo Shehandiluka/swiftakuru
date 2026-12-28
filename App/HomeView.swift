@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Home: a clean dashboard. Setup steps appear only while the keyboard still needs them.
 struct HomeView: View {
@@ -10,6 +11,8 @@ struct HomeView: View {
     @State private var test = ""
     @State private var showSetupAnyway = false
     @State private var stats = WordStore.shared.stats
+    @Environment(\.requestReview) private var requestReview
+    @State private var reviewChecked = false
 
     private var ready: Bool { kbOn && fullAccess != false }
 
@@ -50,6 +53,15 @@ struct HomeView: View {
         fullAccess = AppAccount.fullAccess
         WordStore.shared.waitUntilLoaded()
         stats = WordStore.shared.stats
+        if !reviewChecked {
+            reviewChecked = true
+            // Apple's rating sheet, only for regular users and at most once per version (iOS also limits it)
+            if ReviewPolicy.recordOpenAndCheck(wordsLearned: stats.words, keyboardOn: kbOn, version: UpdateChecker.currentVersion),
+               UserDefaults.standard.object(forKey: "shotTab") == nil {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                requestReview()
+            }
+        }
         await acc.ping()
         await acc.autoBackupIfDue()
         await acc.refresh()
