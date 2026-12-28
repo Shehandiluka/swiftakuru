@@ -91,7 +91,7 @@ struct VoiceTypingView: View {
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let n = note { Text(n).foregroundStyle(.green).font(.subheadline) }
             } header: { Text("Text") } footer: {
-                Text("Keyboard එකට යැව්වම විනාඩි 15ක් ඇතුළත ඕනම app එකක Swift Akuru keyboard එකේ උඩ 🎤 button එක එනවා. ඒක ඔබපුවම text එක එතනට වැටෙනවා.")
+                Text("Keyboard එකට යැව්වම විනාඩි 15ක් ඇතුළත ඕනම app එකක Swift Akuru keyboard එකේ උඩ 🎤 button එක එනවා. ඒක ඔබපුවම text එක එතනට වැටෙනවා. (Keyboard එකට app එකෙන් text ගන්න \"Allow Full Access\" ඕන; නැත්නම් Copy කරලා paste කරන්න.)")
             }
         }
         .navigationTitle("Voice typing")
