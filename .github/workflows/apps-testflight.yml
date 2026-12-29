@@ -11,7 +11,7 @@ on:
         required: true
         default: all
       tag:
-        description: "pos only: draft release tag holding SwiftPayPOS.xcarchive.zip"
+        description: "pos: draft release tag holding SwiftPayPOS.xcarchive.zip. swiftcut: branch, empty for main"
         required: false
         default: ""
 permissions:
@@ -182,7 +182,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: Shehandiluka/swiftcut, path: app }
+        with: { repository: Shehandiluka/swiftcut, path: app, ref: "${{ inputs.tag }}" }   # empty: main
       - run: tools/asc/setup.sh
       - name: Archive
         working-directory: app
