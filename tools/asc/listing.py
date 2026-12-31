@@ -71,7 +71,7 @@ print("  version", cfg["version"], s)
 _, j = api("GET", f"/v1/appStoreVersions/{VER}/appStoreVersionLocalizations")
 vl = next((l for l in j["data"] if l["attributes"]["locale"] == LOC), None)
 attrs = {k: cfg[k] for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
-if cfg.get("whatsNew") and any(v["attributes"]["appStoreState"] == "READY_FOR_DISTRIBUTION" for v in j0): attrs["whatsNew"] = cfg["whatsNew"]
+if cfg.get("whatsNew") and any(v["attributes"].get("appStoreState") in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE") or v["attributes"].get("state") == "READY_FOR_DISTRIBUTION" for v in j0 if v["id"] != VER): attrs["whatsNew"] = cfg["whatsNew"]   # an update (a version is already live)
 if vl: s, _ = api("PATCH", f"/v1/appStoreVersionLocalizations/{vl['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": vl["id"], "attributes": attrs}})
 else:
     s, r = api("POST", "/v1/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations", "attributes": {"locale": LOC, **attrs}, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": VER}}}}})
