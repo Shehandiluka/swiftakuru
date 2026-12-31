@@ -225,6 +225,17 @@ struct NewsItem: Codable, Identifiable, Equatable {
     let n: Int?
     let tier: String?
     let created: Double?
+    // Swift News (server 2026-12-31+): our short rewrite, the outlets it came from, and an AI picture
+    var points: [String]? = nil
+    var sources: [String]? = nil
+    var image: String? = nil
+    var imageAI: Bool? = nil
+    var rewritten: Bool? = nil
+
+    var imageURL: URL? {
+        guard let i = image, !i.isEmpty else { return nil }
+        return i.hasPrefix("http") ? URL(string: i) : URL(string: i, relativeTo: Translator.server)?.absoluteURL
+    }
 }
 
 /// Saved news (on this phone only).
@@ -277,8 +288,33 @@ struct NewsView: View {
                                 Spacer()
                                 if let c = it.created { Text(Self.ago(c)).font(.caption2).foregroundStyle(.secondary) }
                             }
+                            if let u = it.imageURL {
+                                AsyncImage(url: u) { phase in
+                                    if let img = phase.image { img.resizable().aspectRatio(16 / 9, contentMode: .fill) }
+                                    else { Rectangle().fill(Color.secondary.opacity(0.12)).aspectRatio(16 / 9, contentMode: .fit) }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(alignment: .bottomTrailing) {
+                                    if it.imageAI == true {
+                                        Text("AI රූපය").font(.caption2.bold()).foregroundStyle(.white)
+                                            .padding(.horizontal, 6).padding(.vertical, 2).background(.black.opacity(0.55)).clipShape(Capsule()).padding(6)
+                                    }
+                                }
+                                .accessibilityHidden(true)
+                            }
                             Text(it.title).font(.headline).foregroundStyle(.primary)
-                            if let s = it.summary, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
+                            if let s = it.summary, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(.secondary).lineLimit(it.rewritten == true ? 6 : 3) }
+                            if let pts = it.points, !pts.isEmpty {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    ForEach(pts, id: \.self) { p in
+                                        HStack(alignment: .top, spacing: 6) { Text("•").foregroundStyle(.tint); Text(p).font(.subheadline) }
+                                    }
+                                }
+                            }
+                            if let src = it.sources, !src.isEmpty {
+                                Text("මූලාශ්‍ර: " + src.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
+                            }
                         }
                     }.buttonStyle(.plain)
                     HStack(spacing: 18) {

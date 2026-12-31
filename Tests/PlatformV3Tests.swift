@@ -160,3 +160,21 @@ final class PrivacyManifestTests: XCTestCase {
         XCTAssertEqual(p["NSPrivacyTracking"] as? Bool, false)
     }
 }
+
+final class ReviewPolicyTests: XCTestCase {
+    func testOnlyRegularUsersOncePerVersion() {
+        XCTAssertFalse(ReviewPolicy.shouldAsk(daysUsed: 3, wordsLearned: 100, keyboardOn: false, version: "2.2.0", lastAskedVersion: nil))
+        XCTAssertFalse(ReviewPolicy.shouldAsk(daysUsed: 2, wordsLearned: 100, keyboardOn: true, version: "2.2.0", lastAskedVersion: nil))
+        XCTAssertFalse(ReviewPolicy.shouldAsk(daysUsed: 3, wordsLearned: 10, keyboardOn: true, version: "2.2.0", lastAskedVersion: nil))
+        XCTAssertTrue(ReviewPolicy.shouldAsk(daysUsed: 3, wordsLearned: 30, keyboardOn: true, version: "2.2.0", lastAskedVersion: "2.1.6"))
+        XCTAssertFalse(ReviewPolicy.shouldAsk(daysUsed: 9, wordsLearned: 900, keyboardOn: true, version: "2.2.0", lastAskedVersion: "2.2.0"))
+    }
+    func testCountsDistinctDaysAndAsksOnce() {
+        let d = UserDefaults(suiteName: "rp-\(UUID().uuidString)")!
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        func open(_ day: Int) -> Bool { ReviewPolicy.recordOpenAndCheck(defaults: d, today: t0.addingTimeInterval(Double(day) * 86400), wordsLearned: 50, keyboardOn: true, version: "2.2.0") }
+        XCTAssertFalse(open(0)); XCTAssertFalse(open(0)); XCTAssertFalse(open(1))
+        XCTAssertTrue(open(2), "third different day")
+        XCTAssertFalse(open(3), "not again in the same version")
+    }
+}

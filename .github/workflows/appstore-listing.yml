@@ -4,6 +4,8 @@ name: App Store listing
 on:
   workflow_dispatch:
     inputs:
+      app: { description: "swiftakuru or wealthflow", required: false, default: "swiftakuru" }
+      submit: { description: "Submit for App Review after filling (yes only when asked)", required: false, default: "no" }
       build: { description: "Build number to attach (empty = leave as is)", required: false, default: "" }
       screenshots: { description: "Upload the screenshots branch (yes/no)", required: false, default: "no" }
       age: { description: "Answer the age-rating questions (yes only after approval)", required: false, default: "no" }
@@ -14,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - if: inputs.screenshots == 'yes'
         uses: actions/checkout@v4
-        with: { ref: screenshots, path: shotsbranch }
+        with: { ref: "${{ inputs.app == 'wealthflow' && 'screenshots-wealthflow' || 'screenshots' }}", path: shotsbranch }
       - env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -22,6 +24,8 @@ jobs:
           BUILD: ${{ inputs.build }}
           SHOTS: ${{ inputs.screenshots }}
           AGE: ${{ inputs.age }}
+          APP: ${{ inputs.app }}
+          SUBMIT: ${{ inputs.submit }}
         run: |
           pip install -q pyjwt cryptography
           mkdir -p ~/private_keys && printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
@@ -29,5 +33,7 @@ jobs:
           [ -n "$BUILD" ] && A="$A --build $BUILD"
           [ "$SHOTS" = yes ] && A="$A --shots shotsbranch/shots"
           [ "$AGE" = yes ] && A="$A --age"
-          set +e; python3 tools/asc/listing.py appstore/listing.json $A; rc=$?
+          CFG=appstore/listing.json; [ "$APP" = wealthflow ] && CFG=appstore/wealthflow.json
+          set +e; python3 tools/asc/listing.py $CFG $A; rc=$?
+          if [ $rc = 0 ] && [ "$SUBMIT" = yes ]; then python3 tools/asc/submit.py $CFG; rc=$?; fi
           rm -rf ~/private_keys; exit $rc

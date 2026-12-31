@@ -18,7 +18,7 @@ Last update: 2026-12-28.
 | 4 | Swift AI 2.0 (fix, improve, rewrite, shorter, expand, summary, formal, professional, friendly, casual, emoji, translate, 6 reply styles, caption, email, message, ask) | COMPLETED in app; server actions BLOCKED on deploy | AIActionTests. Until the server patch is deployed, new actions go through `ask` (real AI, 120-word server cap) |
 | 4 | Keys never in the app, rate limits, loading/error states, no fake results | COMPLETED (existing) | SECURITY_REVIEW |
 | 5 | Personalised prediction, user controls | COMPLETED (existing) | Privacy tab toggles, PersonalLM tests |
-| 6 | Voice typing | PARTIAL by design | App screen: Apple Speech (live, device-reported locales, on-device where supported) + Swift Akuru server (Sinhala). 🎤 hand-off button in the keyboard. A keyboard can't use the mic (IOS_LIMITATIONS) |
+| 6 | Voice typing | PARTIAL by design | App screen: Apple Speech (live, device-reported locales, on-device where supported) + Swift Akuru server (Sinhala). Screen and language menu checked in the simulator (crawl 007, 008, 034). 🎤 hand-off button in the keyboard: logic unit-tested (VoiceInboxTests), but it **can't be checked in the simulator** (there the App Group isn't shared between app and keyboard); needs a check on a real iPhone with Full Access. A keyboard can't use the mic (IOS_LIMITATIONS) |
 | 7 | Translate 2.0: 32 languages, detection, copy, history, favourites | COMPLETED | TranslationHistoryTests |
 | 7 | Offline translation | NOT IMPLEMENTED | Apple Translation has no Sinhala; see plan |
 | 8 | AI reply assistant (tones, Sinhala/English) | COMPLETED | 6 reply actions, list UI in the keyboard |
@@ -46,6 +46,8 @@ Last update: 2026-12-28.
 ## Log
 
 - **2026-12-28.**
+  - CI green: 64 tests, 0 failures; app + keyboard + share build OK.
+  - Simulator crawl of the new screens: voice typing, translate history, news save/share, clipboard manager, setup guide pages 1–4, AI panel with the new actions.
   - Audit and docs.
   - `ci.yml`; the baseline run was green (39 tests).
   - Implementation commit with AI 2.0, translation history, voice typing, clipboard manager, news, onboarding, manifest and honesty fixes, plus new tests.

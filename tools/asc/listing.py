@@ -150,13 +150,24 @@ s, j = api("GET", f"/v1/appInfos/{INFO}/ageRatingDeclaration")
 ad = j.get("data", {})
 print("  current:", json.dumps(ad.get("attributes", {})))
 if "--age" in args and ad:
+    import re
+    KEEP = ("ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "kidsAgeBand", "gracRatingClassificationNumber")
+    BOOLS = {"gambling", "unrestrictedWebAccess", "lootBox", "messagingAndChat", "userGeneratedContent", "advertising", "parentalControls",
+             "ageAssurance", "healthOrWellnessTopics", "seventeenPlus", "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted"}
     want = {}
     for k, v in ad["attributes"].items():
         if k in cfg.get("ageRating", {}): want[k] = cfg["ageRating"][k]
-        elif isinstance(v, bool) or k in ("gambling", "unrestrictedWebAccess", "lootBox", "messagingAndChat", "userGeneratedContent", "advertising", "parentalControls", "ageAssurance", "healthOrWellnessTopics", "seventeenPlus", "kidsAgeBand"):
-            want[k] = False if k != "kidsAgeBand" else None
-        elif v is None or isinstance(v, str):
-            want[k] = "NONE" if k not in ("ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "kidsAgeBand") else v
-    s, _ = api("PATCH", f"/v1/ageRatingDeclarations/{ad['id']}", {"data": {"type": "ageRatingDeclarations", "id": ad["id"], "attributes": want}})
+        elif k in KEEP: continue
+        elif isinstance(v, bool) or k in BOOLS: want[k] = False
+        else: want[k] = "NONE"
+    # Apple keeps adding questions; switch any value whose type it rejects and try again.
+    for _ in range(8):
+        s, j = api("PATCH", f"/v1/ageRatingDeclarations/{ad['id']}", {"data": {"type": "ageRatingDeclarations", "id": ad["id"], "attributes": want}}, ok=(200, 409))
+        if s == 200: break
+        fixed = False
+        for e in j.get("errors", []):
+            m = re.search(r"attribute '(\w+)'. Expected a (\w+)", e.get("detail", ""))
+            if m: want[m.group(1)] = False if m.group(2) == "BOOLEAN" else "NONE"; fixed = True
+        if not fixed: print("  ! age rating:", json.dumps(j.get("errors", j))[:800]); break
     print("  age rating set", s, json.dumps(want))
 print("\nDone. (Not submitted for review.)")
