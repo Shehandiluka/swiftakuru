@@ -16,8 +16,7 @@
     "contactFirstName": "Shehan",
     "contactLastName": "Diluka",
     "contactEmail": "hello@swiftlabslk.com",
-    "notes": "WealthFlow is a personal finance app. Sign in with the demo account below (it has sample data). On first sign-in the app asks you to create a 4-digit PIN for the app lock — choose any PIN.\n\nTo try the main features: tap + (bottom right) → Add transaction → enter an amount, pick a category, Save. Reports are under Analytics; budgets, goals and more under More.\n\nBank SMS (optional): iOS does not let apps read messages. Users can set up an automation in Apple's Shortcuts app that sends the text of their bank SMS to WealthFlow (Settings → SMS Import shows the steps). WealthFlow then asks \"What was this?\" for each message. The demo account has no Shortcut set up.\n\nFace ID is optional (Settings → Smart features) and is used only to unlock the app; the device passcode can be used instead.\n\nAccount deletion: Settings → Danger Zone → Delete account.",
-    "demoAccountRequired": false
+    "notes": "WealthFlow is a personal finance app. Sign in with the demo account below (it has sample data). On first sign-in the app asks you to create a 4-digit PIN for the app lock — choose any PIN.\n\nTo try the main features: tap + (bottom right) → Add transaction → enter an amount, pick a category, Save. Reports are under Analytics; budgets, goals and more under More.\n\nBank SMS (optional): iOS does not let apps read messages. Users can set up an automation in Apple's Shortcuts app that sends the text of their bank SMS to WealthFlow (Settings → SMS Import shows the steps). WealthFlow then asks \"What was this?\" for each message. The demo account has no Shortcut set up.\n\nFace ID is optional (Settings → Smart features) and is used only to unlock the app; the device passcode can be used instead.\n\nAccount deletion: Settings → Danger Zone → Delete account."
   },
   "ageRating": {}
 }
