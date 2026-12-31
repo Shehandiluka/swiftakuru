@@ -1,0 +1,23 @@
+{
+  "appId": "6851008839",
+  "version": "1.0.0",
+  "locale": "en-US",
+  "subtitle": "Budget, expenses & bank SMS",
+  "privacyPolicyUrl": "https://wealthflow.swiftlabslk.com/privacy",
+  "supportUrl": "https://wealthflow.swiftlabslk.com/support",
+  "marketingUrl": "https://swiftlabslk.com",
+  "primaryCategory": "FINANCE",
+  "secondaryCategory": "PRODUCTIVITY",
+  "copyright": "2026 Swift Labs",
+  "keywords": "budget,expense tracker,money,finance,spending,savings,bills,wallet,sri lanka,lkr,sms,planner",
+  "promotionalText": "Add expenses in seconds and turn bank SMS into transactions with one tap. Budgets, goals, forecasts and Face ID — no ads, no tracking.",
+  "description": "WealthFlow is a simple, private money manager for everyday life. Add an expense in seconds, see where your money goes, and never forget a payment again.\n\nADD IN SECONDS\n• Quick Add: type the amount, tap a category, done\n• \"Save & add another\" to enter many in a row\n• Remembers your usual wallet and categories\n• Works offline — entries sync when you're back online\n\nNEVER MISS A PAYMENT\n• Turn bank SMS into transactions with the free Shortcuts app\n• WealthFlow asks \"What was this?\" — bought something, paid someone, moved to your own account or took out cash — and fills it in for you\n• Reminders for bills and drafts you haven't finished\n\nSEE THE WHOLE PICTURE\n• Wallets for bank, cash, cards and savings — in many currencies\n• Clear reports, month-by-month comparison and net worth over time\n• Month-end forecast: what you'll have left after bills and salary\n• Budgets with alerts, savings goals, loans with payoff plans\n• Projects (like building a house) with their own budget\n• Year in review\n\nMADE FOR REAL LIFE\n• Transfers between currencies with the exact rate you got\n• Money sent home: rates, history and a target-rate alert\n• Family members can request expenses for you to approve\n• Home and Lock Screen widgets with a quick-add button\n• Siri: \"Add expense in WealthFlow\"\n\nPRIVATE AND SECURE\n• PIN and Face ID lock\n• No ads, no tracking, your data is never sold\n• Delete your account and all data any time in Settings\n\nMade in Sri Lanka by Swift Labs.",
+  "review": {
+    "contactFirstName": "Shehan",
+    "contactLastName": "Diluka",
+    "contactEmail": "hello@swiftlabslk.com",
+    "notes": "WealthFlow is a personal finance app. Sign in with the demo account below (it has sample data). On first sign-in the app asks you to create a 4-digit PIN for the app lock — choose any PIN.\n\nTo try the main features: tap + (bottom right) → Add transaction → enter an amount, pick a category, Save. Reports are under Analytics; budgets, goals and more under More.\n\nBank SMS (optional): iOS does not let apps read messages. Users can set up an automation in Apple's Shortcuts app that sends the text of their bank SMS to WealthFlow (Settings → SMS Import shows the steps). WealthFlow then asks \"What was this?\" for each message. The demo account has no Shortcut set up.\n\nFace ID is optional (Settings → Smart features) and is used only to unlock the app; the device passcode can be used instead.\n\nAccount deletion: Settings → Danger Zone → Delete account.",
+    "demoAccountRequired": false
+  },
+  "ageRating": {}
+}
