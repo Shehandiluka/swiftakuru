@@ -173,6 +173,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     #if SHOTS
+    /// demo video: send the reply typed in the translate-reply box
+    func shotSendReply() { sendTranslateDraft() }
     // App Store screenshot builds only: draw the panels as they look with "Allow Full Access" ON.
     override var hasFullAccess: Bool { true }
     #endif

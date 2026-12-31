@@ -4,12 +4,12 @@ name: App Store screenshots
 on:
   workflow_dispatch:
     inputs:
-      device: { description: "iphone, ipad, or all (= every page of the app on iPhone, to the allscreens branch)", required: false, default: "iphone" }
+      device: { description: "iphone, ipad, all (= every page, to allscreens) or demo (= screen recordings of the keyboard demos, to demovideo)", required: false, default: "iphone" }
 permissions:
   contents: write
 jobs:
   shots:
-    runs-on: ${{ inputs.device == 'all' && 'macos-15' || 'macos-15-intel' }}
+    runs-on: ${{ (inputs.device == 'all' || inputs.device == 'demo') && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           sleep 10
       - name: Screenshots
-        if: inputs.device != 'all'
+        if: inputs.device != 'all' && inputs.device != 'demo'
         run: |
           mkdir -p shots
           B=store.swiftpaypos.swiftakuru
@@ -66,7 +66,7 @@ jobs:
           shot -shotTab 0 -shotType "ස්තූතියි! " -shotKB clipboard; sleep 8; snap 5-clipboard
           ls -la shots
       - name: Save to the screenshots branch
-        if: inputs.device != 'all'
+        if: inputs.device != 'all' && inputs.device != 'demo'
         run: |
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git checkout --orphan screenshots-tmp
@@ -93,3 +93,29 @@ jobs:
           git checkout --orphan allscreens-tmp
           git rm -rfq . ; git add -f allscreens; git commit -qm "All app screens (run ${GITHUB_RUN_NUMBER})"
           git push -f origin HEAD:allscreens
+      - name: Record the keyboard demos (real keyboard, real server)
+        if: inputs.device == 'demo'
+        run: |
+          mkdir -p demovideo
+          B=store.swiftpaypos.swiftakuru
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl launch "$UDID" $B -shotTab 0 -shotType "warm up" >/dev/null; sleep 12
+          rec() {  # name seconds shotType shotKB
+            xcrun simctl terminate "$UDID" $B 2>/dev/null || true; sleep 1
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "demovideo/$1.mp4" & RP=$!
+            sleep 1.5
+            xcrun simctl launch "$UDID" $B -shotTab 0 -shotType "$3" -shotKB "$4" >/dev/null
+            sleep "$2"
+            kill -INT $RP; wait $RP || true
+            ls -la "demovideo/$1.mp4"
+          }
+          rec 1-type 16 "" demo-type
+          rec 2-ai 20 "i will came tomorow, can u send me the detials" demo-ai
+          rec 3-translate 32 "היי! אתה פנוי מחר בערב לקפה?" demo-translate
+      - name: Save to the demovideo branch
+        if: inputs.device == 'demo'
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout --orphan demovideo-tmp
+          git rm -rfq . ; git add -f demovideo; git commit -qm "Keyboard demo recordings (run ${GITHUB_RUN_NUMBER})"
+          git push -f origin HEAD:demovideo

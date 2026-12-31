@@ -69,8 +69,33 @@ extension KeyboardViewController {
                 }
             case "p-secret": self.tool("secret")
             case "kb-voice": self.refreshBar()
+            // ---- demo video (real UI, real server): each step is slow enough to follow
+            case "demo-type":
+                for (i, w) in ["mama ", "heta ", "enawa"].enumerated() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 + Double(i) * 2.2) { self.typeSlow(w, gap: 0.32) }
+                }
+            case "demo-ai":
+                let p = AIPanel(kb: self)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.showPanel(p) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { p.shotRun(.improve) }
+            case "demo-translate":
+                let p = TranslatePanel(kb: self)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.showPanel(p) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { p.shotTyped() }             // translate the Hebrew message
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8.5) { p.shotReply() }             // 💬 Reply
+                DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) { self.typeSlow("ow, mama heta hawasa 6ta enawa", gap: 0.18) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 17.5) { self.shotSendReply() }      // → Hebrew, inserted
             default: break
             }
+        }
+    }
+}
+
+extension KeyboardViewController {
+    /// types like a person: one key at a time (space commits the Singlish word)
+    func typeSlow(_ text: String, gap: Double) {
+        for (i, ch) in text.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * gap) { self.typeChar(String(ch)) }
         }
     }
 }
@@ -79,7 +104,7 @@ extension KeyboardViewController {
 let shotCommands = ["singlish", "wije", "ai", "translate", "clipboard",
                     "kb-letters", "kb-shift", "kb-numbers", "kb-symbols", "kb-sinhala1", "kb-sinhala2", "kb-sinhala3",
                     "p-more", "p-emoji", "p-gif", "p-stickers", "p-recent", "p-clipboard", "p-ai", "p-translate",
-                    "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice"]
+                    "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice", "demo-translate", "demo-ai", "demo-type"]
 
 /// the demo marks are not part of the message
 func shotClean(_ s: String) -> String { s.replacingOccurrences(of: "\u{2063}", with: "").trimmingCharacters(in: .whitespacesAndNewlines) }

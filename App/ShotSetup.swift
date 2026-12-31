@@ -7,7 +7,7 @@ enum ShotSetup {
     static let commands = ["singlish", "wije", "ai", "translate", "clipboard",
                            "kb-letters", "kb-shift", "kb-numbers", "kb-symbols", "kb-sinhala1", "kb-sinhala2", "kb-sinhala3",
                            "p-more", "p-emoji", "p-gif", "p-stickers", "p-recent", "p-clipboard", "p-ai", "p-translate",
-                           "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice"]
+                           "p-settings", "p-settings-mid", "p-settings-end", "p-secret", "kb-voice", "demo-translate", "demo-ai", "demo-type"]
     #if SHOTS
     static var active: Bool { UserDefaults.standard.string(forKey: "shotTab") != nil }
     static var marker: String {

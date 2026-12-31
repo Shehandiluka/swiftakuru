@@ -295,6 +295,8 @@ final class TranslatePanel: UIView, ThemedPanel {
 
     #if SHOTS
     func shotTyped() { source.selectedSegmentIndex = 2; sourceChanged() }
+    /// demo video: translate the typed message, then open the reply box
+    func shotReply() { reply() }
     #endif
 
     private static let howTo = "Text message: long-press → Copy කරලා මෙතනට එන්න.\nVoice message: long-press → Forward → ↗ Share → Copy කරලා මෙතනට එන්න."
