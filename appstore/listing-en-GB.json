@@ -1,7 +1,7 @@
 {
  "appId": "6850861061",
- "version": "2.2.0",
- "whatsNew": "Swift AI: 13 new actions — Improve, Expand, Summary, Professional, Casual, Email, Caption, Message and 5 reply styles.\nVoice typing in the app (Sinhala too), then insert the text with the mic button in the keyboard.\nTranslate history and favourites, kept only on your phone.\nClipboard manager: search, pin and delete.\nSwift News: search, save and share.\nNew setup guide that explains Full Access clearly.\nFixes: deleted clipboard items no longer come back.",
+ "version": "2.2.1",
+ "whatsNew": "Faster translate: the server answers quicker, and translating the same message again is instant. The app now shows how long each translation took.\nSmall fixes and improvements.",
  "locale": "en-GB",
  "subtitle": "Singlish Typing, AI Translate",
  "privacyPolicyUrl": "https://akuru.swiftlabslk.com/privacy",
