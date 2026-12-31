@@ -140,7 +140,30 @@ enum Translator {
         return Double(known.count) / Double(words.count) < 0.6
     }
 
+    /// Speed: the same text to the same language again is answered at once (this app / keyboard session only).
+    private static var memo: [String: Result] = [:]
+    private static var memoOrder: [String] = []
+    private static let memoLock = NSLock()
+    static func cached(_ text: String, _ target: Language) -> Result? {
+        memoLock.lock(); defer { memoLock.unlock() }
+        return memo[target.code + "|" + text]
+    }
+    private static func remember(_ text: String, _ target: Language, _ r: Result) {
+        memoLock.lock(); defer { memoLock.unlock() }
+        let k = target.code + "|" + text
+        if memo[k] == nil { memoOrder.append(k) }
+        memo[k] = r
+        while memoOrder.count > 60 { memo.removeValue(forKey: memoOrder.removeFirst()) }
+    }
+
     static func translate(_ text: String, to target: Language) async throws -> Result {
+        if let r = cached(text, target) { return r }
+        let r = try await translateUncached(text, to: target)
+        remember(text, target, r)
+        return r
+    }
+
+    private static func translateUncached(_ text: String, to target: Language) async throws -> Result {
         do {
             let j = try await call("v1/app/translate", ["text": String(text.prefix(4000)), "target": target.code, "targetName": target.name, "maybeSinglish": looksSinglish(text)])
             let tr = (j["translation"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

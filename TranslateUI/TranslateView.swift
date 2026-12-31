@@ -27,6 +27,7 @@ struct TranslateView: View {
     @State private var history = TranslationHistory.shared.entries
     @State private var favOnly = false
     @State private var confirmClear = false
+    @State private var took: Double?
     private let speech = AVSpeechSynthesizer()
 
     var body: some View {
@@ -53,6 +54,7 @@ struct TranslateView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(r.source?.native ?? r.sourceName) → \(myLang.native)").font(.caption.weight(.semibold)).foregroundStyle(.purple)
                         Text(r.translation).font(.title3.weight(.medium)).textSelection(.enabled)
+                        if let t = took { Text(t < 0.05 ? "⚡ ක්ෂණිකව (කලින් කරපු එකක්)" : String(format: "⚡ තත්පර %.1f", t)).font(.caption2).foregroundStyle(.secondary) }
                     }
                     HStack {
                         Button { speak(r.translation, myLang) } label: { Label("අහන්න", systemImage: "speaker.wave.2") }
@@ -173,6 +175,9 @@ struct TranslateView: View {
     }
 
     private func translate() async {
+        let started = Date()
+        took = nil
+        defer { if result != nil { took = Date().timeIntervalSince(started) } }
         error = nil; result = nil; replyOut = ""; working = true
         defer { working = false }
         do {
