@@ -1,13 +1,13 @@
 # Uploads Shehan's other iPhone apps to TestFlight with the same App Store Connect key as Swift Akuru
 # (ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 secrets of this repo). Each app's code comes from its own public repo.
 #   register  – registers the App IDs (bundle IDs + App Group capability) through the App Store Connect API
-#   photowise / carrom / wealthflow / televault / swiftcut / all – build, sign (cloud-managed) and upload
+#   photowise / carrom / wealthflow / televault / swiftcut / gallery / all – build, sign (cloud-managed) and upload
 name: TestFlight (other apps)
 on:
   workflow_dispatch:
     inputs:
       app:
-        description: register, photowise, carrom, wealthflow, televault, swiftcut, pos or all
+        description: register, photowise, carrom, wealthflow, televault, swiftcut, gallery, pos or all
         required: true
         default: all
       tag:
@@ -193,6 +193,32 @@ jobs:
             -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION=$BUILD DEVELOPMENT_TEAM=NVDSZ7L5MS \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
             || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+      - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
+      - if: always()
+        run: rm -rf ~/private_keys
+
+  gallery:
+    if: inputs.app == 'gallery' || inputs.app == 'all'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: Shehandiluka/swift-private-gallery, path: app }
+      - run: tools/asc/setup.sh
+      - name: Archive
+        working-directory: app
+        env: { TG_API_ID: "${{ secrets.TG_API_ID }}", TG_API_HASH: "${{ secrets.TG_API_HASH }}" }
+        run: |
+          test -n "$TG_API_ID" && test -n "$TG_API_HASH"
+          BUILD=$((1000 + ${{ github.run_number }}))
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild -project SwiftPrivateGallery.xcodeproj -scheme SwiftPrivateGallery -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION=$BUILD DEVELOPMENT_TEAM=NVDSZ7L5MS TG_API_ID="$TG_API_ID" TG_API_HASH="$TG_API_HASH" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -40; exit 1; }
+          APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app); ls "$APP"; test ! -e "$APP/demo.mp4"
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print :TGApiHash' "$APP/Info.plist")"
       - run: tools/asc/upload.sh "$RUNNER_TEMP/App.xcarchive"
       - if: always()
         run: rm -rf ~/private_keys
